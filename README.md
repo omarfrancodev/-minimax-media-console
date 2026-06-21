@@ -2,482 +2,241 @@
 
 Consola web local para explorar y operar capacidades multimedia de MiniMax desde una sola interfaz, usando una API key propia protegida en server-side.
 
-**Repositorio recomendado:** `minimax-media-console`  
-**Tipo de proyecto:** aplicación local Next.js con BFF integrado  
-**Objetivo:** generación multimedia, refinamiento de prompts, monitoreo de consumo e historial local.
+> La API key **nunca** sale del servidor. El navegador solo habla con el BFF de Next.js.
 
 ---
 
-## 1. Descripción
+## 1. Stack
 
-**MiniMax Media Console** es una aplicación web local pensada para usar modelos y recursos multimedia de MiniMax sin exponer la API key en el navegador.
-
-La app centraliza:
-
-- refinamiento de prompts con modelos de texto;
-- generación de imágenes;
-- generación de audio / text-to-speech;
-- generación de música;
-- generación de video, sujeto a validación real de capacidad del plan/key;
-- carga y administración de archivos usados por endpoints multimedia;
-- historial local de generaciones;
-- estimación de costos;
-- monitoreo de uso/cuota;
-- feature flags por modalidad/modelo;
-- probes para detectar capacidades reales de la cuenta.
-
-La intención no es clonar la interfaz oficial de MiniMax, sino crear una consola técnica local con control, trazabilidad y seguridad.
+- **Next.js 15** (App Router) + **React 19** + **TypeScript**
+- **Prisma** + **SQLite** para historial, usage snapshots, capability checks, feature flags, local files, prompt templates
+- **Tailwind CSS** para UI
+- **Zod** para validación de payloads internos
+- **Vitest** para tests unitarios
 
 ---
 
-## 2. Estado del proyecto
+## 2. Estructura
 
-Este repositorio parte como un MVP local.
-
-Prioridad inicial:
-
-1. base Next.js + BFF;
-2. configuración segura de API key;
-3. dashboard básico;
-4. prompt refining con modelos de texto;
-5. imagen;
-6. speech/TTS;
-7. música;
-8. video con validación previa mediante probe.
-
-Video no debe habilitarse como capacidad garantizada hasta probarlo con la key real o activarlo manualmente de forma consciente.
-
----
-
-## 3. Stack técnico propuesto
-
-```txt
-Next.js 15+
-React 19+
-TypeScript
-App Router
-Route Handlers como BFF
-Prisma
-SQLite
-Zod
-Tailwind CSS
-TanStack Query o SWR
-shadcn/ui opcional
-Filesystem local para outputs multimedia
-```
-
-Para el MVP no se requiere backend separado. Next.js debe encargarse tanto del frontend como del BFF.
-
----
-
-## 4. Arquitectura general
-
-```txt
-Browser
-  ↓
-Next.js UI
-  ↓
-Next.js Route Handlers / BFF
-  ↓
-MiniMax API
-
-BFF
-  ↓
-Prisma / SQLite
-  ↓
-Historial, usage, capabilities, settings
-
-BFF
-  ↓
-Filesystem local
-  ↓
-Imágenes, videos, audios, música, uploads temporales
-```
-
-Regla principal:
-
-```txt
-El navegador nunca llama directamente a MiniMax.
-Toda llamada externa debe pasar por el BFF.
-```
-
----
-
-## 5. Funciones objetivo
-
-### Prompt refining
-
-Uso de modelos de texto para convertir prompts simples en instrucciones optimizadas para imagen, video, audio o música.
-
-Modelos iniciales:
-
-```txt
-MiniMax-M3
-MiniMax-M2.7
-MiniMax-M2.7-highspeed
-```
-
-Modelo recomendado por defecto:
-
-```txt
-MiniMax-M3 con thinking desactivado cuando sea posible
-```
-
-M2.7 debe quedar como alternativa configurable para comparar calidad, latencia y consumo real.
-
-### Imagen
-
-Modelo inicial:
-
-```txt
-image-01
-```
-
-Funciones iniciales:
-
-- text-to-image;
-- image-to-image/reference image cuando aplique;
-- prompt optimizer;
-- historial y galería local;
-- estimación de costo por imagen.
-
-### Speech / Text-to-Speech
-
-Modelos iniciales:
-
-```txt
-speech-2.8-turbo
-speech-2.8-hd
-```
-
-Funciones iniciales:
-
-- generar audio desde texto;
-- selección de voz;
-- parámetros básicos de velocidad, pitch y volumen;
-- guardado local del archivo resultante;
-- estimación de costo por caracteres.
-
-### Música
-
-Modelo inicial:
-
-```txt
-music-2.6
-```
-
-Funciones iniciales:
-
-- generación desde prompt;
-- lyrics opcionales;
-- guardado local;
-- historial.
-
-### Video
-
-Modelos candidatos:
-
-```txt
-MiniMax-Hailuo-2.3
-MiniMax-Hailuo-2.3-Fast
-MiniMax-Hailuo-02
-```
-
-Estado inicial recomendado:
-
-```txt
-probe_required
-```
-
-Funciones objetivo:
-
-- text-to-video;
-- image-to-video;
-- consulta de task async;
-- descarga local del resultado;
-- historial de jobs.
-
----
-
-## 6. Variables de entorno
-
-Crear `.env.local` a partir de `.env.example`.
-
-```env
-MINIMAX_API_KEY=""
-MINIMAX_API_HOST="https://api.minimax.io"
-MINIMAX_TOKEN_PLAN_REMAINS_URL="https://www.minimax.io/v1/token_plan/remains"
-MINIMAX_KEY_TYPE="subscription"
-DATABASE_URL="file:./dev.db"
-LOCAL_STORAGE_ROOT="./storage"
-DEFAULT_TEXT_MODEL="MiniMax-M3"
-DEFAULT_PROMPT_REFINER_MODEL="MiniMax-M3"
-ENABLE_VIDEO="probe_required"
-ENABLE_VOICE_CLONE="false"
-ENABLE_VOICE_DESIGN="false"
-```
-
-No usar `NEXT_PUBLIC_` para la API key.
-
----
-
-## 7. Estructura propuesta
-
-```txt
+```text
 minimax-media-console/
 ├─ app/
-│  ├─ dashboard/
-│  ├─ prompts/
-│  ├─ image/
-│  ├─ speech/
-│  ├─ music/
-│  ├─ video/
-│  ├─ files/
-│  ├─ settings/
-│  └─ api/
-│     └─ minimax/
-│        ├─ capabilities/
-│        ├─ usage/remains/
-│        ├─ models/
-│        ├─ prompts/refine/
-│        ├─ image/generate/
-│        ├─ speech/generate/
-│        ├─ music/generate/
-│        ├─ video/probe/
-│        ├─ video/tasks/
-│        └─ files/
+│  ├─ layout.tsx                    Layout raíz con navegación
+│  ├─ page.tsx                      Redirige a /dashboard
+│  ├─ dashboard/                    Dashboard principal
+│  ├─ prompts/                      Refinador de prompts
+│  ├─ image/                        Generación de imágenes
+│  ├─ speech/                       TTS
+│  ├─ music/                        Generación musical
+│  ├─ video/                        Probe y tareas de video
+│  ├─ files/                        Archivos locales generados
+│  ├─ settings/                     Estado y configuración
+│  └─ api/minimax/                  BFF (route handlers)
+│     ├─ capabilities/
+│     ├─ models/
+│     ├─ usage/remains/
+│     ├─ prompts/refine/
+│     ├─ image/generate/
+│     ├─ speech/generate/
+│     ├─ music/generate/
+│     ├─ video/probe/
+│     ├─ video/tasks/
+│     ├─ video/tasks/[id]/
+│     ├─ video/tasks/[id]/download/
+│     ├─ files/
+│     └─ files/content/
 ├─ components/
+│  ├─ ui/                           Componentes UI base (Card, Button, Badge)
+│  └─ dashboard/                    Componentes del dashboard
 ├─ lib/
+│  ├─ env.ts                        Validación Zod de variables de entorno
+│  ├─ db.ts                         Cliente Prisma
+│  ├─ utils.ts                      cn(), formatDate(), formatCurrency()
 │  ├─ minimax/
-│  ├─ usage/
+│  │  ├─ client.ts                  Cliente HTTP interno (Authorization, errores)
+│  │  ├─ endpoints.ts               Catálogo de endpoints externos
+│  │  ├─ models.ts                  Modelos conocidos
+│  │  ├─ pricing.ts                 Pricing reference local
+│  │  ├─ capabilities.ts            Feature flags y reglas de visibilidad
+│  │  ├─ errors.ts                  Mapeo de códigos a MiniMaxError
+│  │  ├─ error-normalize.ts         Helper para normalizar kind string
+│  │  ├─ schemas.ts                 Zod schemas de requests
+│  │  ├─ image.ts                   Wrapper /v1/image_generation
+│  │  ├─ speech.ts                  Wrapper /v1/t2a_v2
+│  │  ├─ music.ts                   Wrapper /v1/music_generation
+│  │  └─ video.ts                   Wrappers /v1/video_generation
+│  ├─ prompts/
+│  │  ├─ templates.ts               Templates por modalidad
+│  │  └─ refiner.ts                 Llamada al refiner con M3/M2.7
 │  ├─ storage/
-│  ├─ db.ts
-│  └─ env.ts
+│  │  ├─ local-files.ts             Escritura/lectura segura
+│  │  └─ download.ts                Descarga URL → storage
+│  └─ usage/
+│     ├─ estimator.ts               Estimación de costos USD
+│     └─ tracker.ts                 Persistencia de Generation/UsageSnapshot/CapabilityCheck
 ├─ prisma/
-├─ storage/
-│  ├─ images/
-│  ├─ videos/
-│  ├─ audio/
-│  ├─ music/
-│  ├─ uploads/
-│  └─ tmp/
-├─ docs/
+│  ├─ schema.prisma                 Modelos: Generation, UsageSnapshot, CapabilityCheck, FeatureFlag, LocalFile, PromptTemplate
+│  └─ migrations/
+├─ storage/                         Outputs locales (gitignored)
+│  ├─ images/   videos/   audio/   music/   uploads/   tmp/
+├─ tests/                           Vitest
+│  ├─ estimator.test.ts
+│  ├─ errors.test.ts
+│  └─ capabilities.test.ts
+├─ docs/                            Documentación del proyecto (decisiones, diseño, plan, roadmap)
 ├─ .env.example
-├─ package.json
-└─ README.md
+├─ next.config.ts
+├─ tailwind.config.ts
+├─ postcss.config.mjs
+├─ tsconfig.json
+├─ vitest.config.ts
+└─ package.json
 ```
 
 ---
 
-## 8. Endpoints internos esperados
+## 3. Requisitos
 
-### Capacidades y uso
-
-```txt
-GET  /api/minimax/capabilities
-POST /api/minimax/capabilities/probe
-GET  /api/minimax/usage/remains
-GET  /api/minimax/models
-```
-
-### Prompt refining
-
-```txt
-POST /api/minimax/prompts/refine
-```
-
-### Imagen
-
-```txt
-POST /api/minimax/image/generate
-```
-
-### Speech
-
-```txt
-POST /api/minimax/speech/generate
-```
-
-### Música
-
-```txt
-POST /api/minimax/music/generate
-```
-
-### Video
-
-```txt
-POST /api/minimax/video/probe
-POST /api/minimax/video/tasks
-GET  /api/minimax/video/tasks/:id
-POST /api/minimax/video/tasks/:id/download
-```
-
-### Archivos
-
-```txt
-POST   /api/minimax/files
-GET    /api/minimax/files
-GET    /api/minimax/files/:id
-GET    /api/minimax/files/:id/content
-DELETE /api/minimax/files/:id
-```
+- **Node.js** ≥ 20
+- **npm** ≥ 10
 
 ---
 
-## 9. Instalación local esperada
-
-Cuando el proyecto ya esté implementado:
+## 4. Instalación
 
 ```bash
-pnpm install
-cp .env.example .env.local
-pnpm prisma migrate dev
-pnpm dev
+npm install
+npx prisma migrate dev --name init
+npm run dev
 ```
 
-Abrir:
+La app quedará en `http://localhost:3000`.
 
-```txt
-http://localhost:3000
+### Configurar la API key
+
+Crea un archivo `.env.local` (ya está en el repo base) con tu API key:
+
+```env
+MINIMAX_API_KEY="tu-api-key-aqui"
 ```
+
+La aplicación detecta automáticamente la presencia de la key. No la expongas en el navegador; el BFF la inyecta solo en llamadas server-side.
 
 ---
 
-## 10. Comandos esperados
+## 5. Variables de entorno
+
+| Variable                          | Default                                | Descripción                                    |
+|-----------------------------------|----------------------------------------|------------------------------------------------|
+| `MINIMAX_API_KEY`                 | —                                      | API key de MiniMax. **Requerida**.             |
+| `MINIMAX_API_HOST`                | `https://api.minimax.io`               | Host base de la API.                           |
+| `MINIMAX_TOKEN_PLAN_REMAINS_URL`  | `https://www.minimax.io/v1/token_plan/remains` | Endpoint de usage/remains.            |
+| `MINIMAX_KEY_TYPE`                | `subscription`                         | `subscription` o `pay_as_you_go`.              |
+| `DATABASE_URL`                    | `file:./dev.db`                        | Ruta de SQLite.                                |
+| `LOCAL_STORAGE_ROOT`              | `./storage`                            | Carpeta para outputs multimedia.               |
+| `DEFAULT_TEXT_MODEL`              | `MiniMax-M3`                           | Modelo default para refiner.                   |
+| `DEFAULT_PROMPT_REFINER_MODEL`    | `MiniMax-M3`                           | Modelo default del refiner.                    |
+| `ENABLE_VIDEO`                    | `probe_required`                       | `true` \| `false` \| `probe_required`.         |
+| `ENABLE_VOICE_CLONE`              | `false`                                | `true` \| `false`.                             |
+| `ENABLE_VOICE_DESIGN`             | `false`                                | `true` \| `false`.                             |
+
+> `.env.example` contiene la versión sin secretos.
+
+---
+
+## 6. Endpoints internos (BFF)
+
+| Método | Ruta                                       | Descripción                                       |
+|--------|--------------------------------------------|---------------------------------------------------|
+| GET    | `/api/minimax/models`                      | Valida key contra `/v1/models`.                  |
+| GET    | `/api/minimax/usage/remains`               | Llama token_plan/remains y guarda snapshot.       |
+| GET    | `/api/minimax/capabilities`                | Devuelve features y último probe.                |
+| POST   | `/api/minimax/prompts/refine`              | Refina prompt con modelo de texto.               |
+| POST   | `/api/minimax/image/generate`              | Genera imagen, descarga y guarda.                |
+| POST   | `/api/minimax/speech/generate`             | Genera TTS, decodifica y guarda.                 |
+| POST   | `/api/minimax/music/generate`              | Genera música y guarda.                          |
+| POST   | `/api/minimax/video/probe`                 | Ejecuta probe (consume cuota).                   |
+| POST   | `/api/minimax/video/tasks`                 | Crea tarea de video.                             |
+| GET    | `/api/minimax/video/tasks/:id`             | Estado de la tarea.                              |
+| POST   | `/api/minimax/video/tasks/:id/download`    | Descarga por file_id.                            |
+| GET    | `/api/minimax/files`                       | Lista outputs locales.                           |
+| GET    | `/api/minimax/files/content?path=<rel>`    | Sirve archivo desde storage.                     |
+
+---
+
+## 7. Pantallas
+
+- `/dashboard` — estado de la key, último usage, generaciones recientes, errores recientes, features
+- `/prompts` — refinador con M3 / M2.7
+- `/image` — generación con `image-01`
+- `/speech` — TTS con `speech-2.8-turbo` / `speech-2.8-hd`
+- `/music` — `music-2.6`
+- `/video` — probe + creación de tareas con polling
+- `/files` — outputs locales
+- `/settings` — configuración visible (key enmascarada, storage, flags)
+
+---
+
+## 8. Reglas de uso
+
+- La **API key no aparece nunca en el frontend** (ni en HTML, ni en bundle, ni en logs).
+- **Video nunca se ejecuta sin probe exitoso o activación manual consciente.**
+- Funciones costosas siempre piden confirmación explícita.
+- Los outputs se guardan en `./storage/<purpose>/<timestamp>__<hint>.<ext>`.
+- Cada request se persiste en `Generation` con status, output, error, usage y costo estimado.
+- `usage/remains` se persiste en `UsageSnapshot`.
+
+---
+
+## 9. Códigos de error normalizados
+
+El cliente mapea códigos conocidos (`1002`, `1004`, `1008`, `2013`, etc.) a categorías internas (`auth`, `quota`, `rate_limit`, `validation`, etc.) con mensajes accionables. Los códigos desconocidos se devuelven como `unknown` y conservan el `providerMessage` original.
+
+---
+
+## 10. Tests
 
 ```bash
-pnpm dev          # iniciar app local
-pnpm build        # compilar producción
-pnpm start        # ejecutar build
-pnpm lint         # lint
-pnpm typecheck    # validación TypeScript
-pnpm test         # pruebas, cuando existan
-pnpm db:migrate   # migraciones Prisma
-pnpm db:studio    # Prisma Studio
+npm test
+```
+
+Cobertura actual:
+
+- Estimador de costos
+- Parser de errores
+- Reglas de visibilidad/ejecución de features
+
+---
+
+## 11. Scripts npm
+
+```json
+"dev": "next dev",
+"build": "next build",
+"start": "next start",
+"lint": "next lint",
+"typecheck": "tsc --noEmit",
+"prisma:generate": "prisma generate",
+"prisma:migrate": "prisma migrate dev",
+"prisma:studio": "prisma studio",
+"test": "vitest run",
+"test:watch": "vitest"
 ```
 
 ---
 
-## 11. Seguridad
+## 12. Decisiones y diseño
 
-Reglas mínimas:
+Las decisiones de producto, diseño técnico, alcance MVP, plan de implementación y roadmap viven en `minimax-media-console-docs/`:
 
-- la API key vive solo en `.env.local`;
-- no se expone ningún secreto al frontend;
-- no se loggea el header `Authorization`;
-- se validan todos los payloads con Zod;
-- se normalizan errores antes de mostrarlos en UI;
-- se evita guardar prompts completos si el usuario decide modo privado;
-- se guarda solo metadata necesaria;
-- los outputs multimedia se almacenan en filesystem local;
-- los probes deben advertir si pueden consumir cuota.
+- `01-decisiones-diseno.md`
+- `02-diseno-tecnico-especificaciones.md`
+- `03-alcance-mvp.md`
+- `04-plan-implementacion.md`
+- `05-roadmap.md`
 
 ---
 
-## 12. Feature flags
+## 13. Aviso
 
-Cada modalidad/modelo debe tener estado propio.
-
-Estados recomendados:
-
-```txt
-unknown
-available
-blocked
-rate_limited
-failed
-disabled
-probe_required
-```
-
-Video debe iniciar como `probe_required`.
-
-Voice cloning y voice design deben iniciar deshabilitados o detrás de confirmación explícita por posible costo adicional.
-
----
-
-## 13. Dashboard mínimo
-
-El dashboard debe mostrar:
-
-- estado de API key/configuración;
-- cuota restante si `token_plan/remains` responde;
-- generaciones recientes;
-- errores recientes;
-- costo estimado acumulado;
-- capacidades disponibles/bloqueadas;
-- tareas async pendientes;
-- uso por modalidad.
-
----
-
-## 14. Documentación del proyecto
-
-La documentación se divide en:
-
-```txt
-docs/01-decisiones-diseno.md
-docs/02-diseno-tecnico-especificaciones.md
-docs/03-alcance-mvp.md
-docs/04-plan-implementacion.md
-docs/05-roadmap.md
-```
-
-Orden recomendado de lectura:
-
-1. `01-decisiones-diseno.md`
-2. `03-alcance-mvp.md`
-3. `02-diseno-tecnico-especificaciones.md`
-4. `04-plan-implementacion.md`
-5. `05-roadmap.md`
-
----
-
-## 15. Criterio de éxito del MVP
-
-El MVP se considera funcional cuando permite:
-
-- configurar API key localmente;
-- consultar usage/remains;
-- refinar prompts con modelo de texto;
-- generar al menos una imagen;
-- generar al menos un audio TTS;
-- generar música si la key lo permite;
-- ejecutar probe de video sin romper la app;
-- guardar historial local;
-- guardar outputs en filesystem;
-- mostrar errores normalizados;
-- estimar costo por generación;
-- controlar capacidades por feature flag.
-
----
-
-## 16. No objetivos iniciales
-
-No forman parte del MVP:
-
-- multiusuario;
-- autenticación;
-- despliegue SaaS público;
-- pagos propios;
-- backend separado;
-- storage remoto S3/R2;
-- colas robustas con Redis;
-- edición avanzada de video;
-- comparación automática entre proveedores;
-- clon completo de la UI oficial de MiniMax.
-
----
-
-## 17. Licencia
-
-Pendiente de definir.
-
-Recomendación inicial si el proyecto será personal pero público:
-
-```txt
-MIT
-```
-
-Si será privado, no es necesario definir licencia pública al inicio.
+Esta consola es **local y personal**. La pricing reference es editable y aproximada. El billing real depende de la consola oficial de MiniMax. Las llamadas a endpoints se hacen desde el BFF; los outputs multimedia se guardan localmente; nada sale a un servicio externo fuera de MiniMax.
