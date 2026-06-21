@@ -171,9 +171,9 @@ export default function ImagePage() {
                     )}
                   </div>
                 ))}
-                {response.storedSize && (
+                {Boolean(response.storedSize) && (
                   <p className="text-xs text-muted-foreground">
-                    Guardado: {Math.round(response.storedSize / 1024)} KB
+                    Guardado: {Math.round((response.storedSize ?? 0) / 1024)} KB
                   </p>
                 )}
               </div>
