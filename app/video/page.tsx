@@ -67,10 +67,6 @@ export default function VideoPage() {
     if (data.ok) setCaps(data.data ?? null);
   }
 
-  useEffect(() => {
-    void loadCaps();
-  }, []);
-
   async function runProbe() {
     setProbeLoading(true);
     setProbeResp(null);
@@ -126,21 +122,29 @@ export default function VideoPage() {
     }
   }
 
-  async function pollTask() {
-    if (!taskInfo?.taskId) return;
-    const res = await fetch(`/api/minimax/video/tasks/${taskInfo.taskId}`, {
-      cache: "no-store",
-    });
-    const data: TaskStatusResponse = await res.json();
-    setTaskStatus(data);
-  }
+  const taskId = taskInfo?.taskId ?? null;
 
   useEffect(() => {
-    if (!taskInfo?.taskId) return;
-    void pollTask();
-    const interval = setInterval(pollTask, 8000);
-    return () => clearInterval(interval);
-  }, [taskInfo?.taskId]);
+    if (!taskId) return;
+    let cancelled = false;
+    async function poll() {
+      try {
+        const res = await fetch(`/api/minimax/video/tasks/${taskId}`, {
+          cache: "no-store",
+        });
+        const data: TaskStatusResponse = await res.json();
+        if (!cancelled) setTaskStatus(data);
+      } catch {
+        // ignorar errores transitorios de polling
+      }
+    }
+    void poll();
+    const interval = setInterval(poll, 8000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [taskId]);
 
   async function downloadTask() {
     if (!taskInfo?.taskId) return;
