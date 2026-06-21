@@ -1,0 +1,76 @@
+/**
+ * Schemas Zod compartidos para requests/responses de los endpoints internos.
+ */
+
+import { z } from "zod";
+
+export const promptRefineRequestSchema = z.object({
+  modality: z.enum(["image", "video", "speech", "music"]),
+  rawPrompt: z.string().min(1).max(4000),
+  style: z.string().max(200).optional(),
+  model: z.string().min(1),
+  language: z.string().max(10).optional(),
+  outputFormat: z.literal("structured-json").default("structured-json"),
+});
+
+export const promptRefineResponseSchema = z.object({
+  optimized_prompt: z.string().min(1),
+  negative_prompt: z.string().nullable().optional(),
+  rationale: z.string().optional(),
+  parameters: z
+    .object({
+      style: z.string().nullable().optional(),
+      lighting: z.string().nullable().optional(),
+      composition: z.string().nullable().optional(),
+      camera: z.string().nullable().optional(),
+      mood: z.string().nullable().optional(),
+    })
+    .partial()
+    .optional(),
+  warnings: z.array(z.string()).optional(),
+});
+
+export const imageGenerateRequestSchema = z.object({
+  prompt: z.string().min(1).max(8000),
+  model: z.string().min(1).default("image-01"),
+  aspectRatio: z
+    .enum(["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"])
+    .optional(),
+  n: z.number().int().min(1).max(4).default(1),
+  responseFormat: z.enum(["url", "b64_json"]).default("url"),
+  usePromptOptimizer: z.boolean().default(true),
+  refinedPrompt: z.string().optional(),
+});
+
+export const speechGenerateRequestSchema = z.object({
+  text: z.string().min(1).max(10000),
+  model: z.enum(["speech-2.8-turbo", "speech-2.8-hd"]).default("speech-2.8-turbo"),
+  voiceId: z.string().min(1),
+  format: z.enum(["mp3", "wav", "pcm", "flac"]).default("mp3"),
+  speed: z.number().min(0.5).max(2).default(1),
+  volume: z.number().min(0).max(10).default(1),
+  pitch: z.number().min(-12).max(12).default(0),
+});
+
+export const musicGenerateRequestSchema = z.object({
+  prompt: z.string().min(1).max(2000),
+  lyrics: z.string().max(3000).optional(),
+  model: z.string().min(1).default("music-2.6"),
+  refinedPrompt: z.string().optional(),
+});
+
+export const videoProbeRequestSchema = z.object({
+  model: z.string().min(1),
+  duration: z.union([z.literal(6), z.literal(10)]).default(6),
+  resolution: z.enum(["768P", "1080P"]).default("768P"),
+  confirmConsumption: z.literal(true),
+});
+
+export const videoCreateRequestSchema = z.object({
+  prompt: z.string().min(1).max(4000),
+  model: z.string().min(1),
+  duration: z.union([z.literal(6), z.literal(10)]).default(6),
+  resolution: z.enum(["768P", "1080P"]).default("768P"),
+  confirmConsumption: z.literal(true),
+  refinedPrompt: z.string().optional(),
+});
