@@ -65,7 +65,7 @@ export async function POST(req: Request) {
         feature: lastProbe.feature,
         modality: lastProbe.modality,
         model: lastProbe.model ?? undefined,
-        status: lastProbe.status as import("@/lib/minimax/capabilities").FeatureStatus, // eslint-disable-line @typescript-eslint/no-unnecessary-type-assertion
+        status: lastProbe.status as import("@/lib/minimax/capabilities").FeatureStatus,
         errorCode: lastProbe.errorCode ?? null,
         errorMessage: lastProbe.errorMessage ?? undefined,
         checkedAt: lastProbe.checkedAt.toISOString(),
