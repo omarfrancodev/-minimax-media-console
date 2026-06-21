@@ -92,12 +92,17 @@ export async function POST(req: Request) {
     filenameHint: parsed.data.voiceId,
   });
 
+  const usageRecord: Record<string, unknown> = { characters: result.characters };
+  if (result.usage) {
+    Object.assign(usageRecord, result.usage);
+  }
+
   await updateGeneration({
     id: generation.id,
     status: "completed",
     outputPath: written.relativePath,
     outputMimeType: mimeFor(parsed.data.format),
-    usage: { characters: result.characters, ...(result.usage ?? {}) } as Record<string, unknown>,
+    usage: usageRecord,
     rawResponse: { sizeBytes: result.audio.length },
     estimateCostParams: {
       modality: "speech",
