@@ -1,12 +1,12 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { KeyStatusRetryButton } from "@/components/dashboard/key-status-retry-button";
+import { minimaxRequest } from "@/lib/minimax/client";
+import { MINIMAX_ENDPOINTS } from "@/lib/minimax/endpoints";
+import { hasApiKey } from "@/lib/env";
 
-interface ModelsState {
-  status: "idle" | "loading" | "ok" | "error";
+interface KeyStatus {
+  status: "ok" | "error" | "missing";
   modelCount?: number;
   message?: string;
 }
@@ -21,56 +21,48 @@ function countModels(payload: unknown): number | undefined {
   return undefined;
 }
 
-export function KeyStatusCard() {
-  const [state, setState] = useState<ModelsState>({ status: "idle" });
-
-  async function checkKey() {
-    setState({ status: "loading" });
-    try {
-      const res = await fetch("/api/minimax/models", { cache: "no-store" });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        const arr = countModels(data.data);
-        setState({ status: "ok", modelCount: arr });
-      } else {
-        setState({
-          status: "error",
-          message: data.error?.message ?? "No se pudo validar la API key.",
-        });
-      }
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Error desconocido";
-      setState({ status: "error", message: msg });
-    }
+async function fetchKeyStatus(): Promise<KeyStatus> {
+  if (!hasApiKey()) {
+    return {
+      status: "missing",
+      message: "MINIMAX_API_KEY no está configurada. Añádela a .env.local y reinicia el servidor.",
+    };
   }
+  const res = await minimaxRequest({
+    endpoint: MINIMAX_ENDPOINTS.models,
+    method: "GET",
+  });
+  if (!res.ok) {
+    return {
+      status: "error",
+      message: res.error?.message ?? "No se pudo validar la API key.",
+    };
+  }
+  return {
+    status: "ok",
+    modelCount: countModels(res.data),
+  };
+}
 
-  useEffect(() => {
-    void checkKey();
-  }, []);
+export async function KeyStatusCard() {
+  const status = await fetchKeyStatus();
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>API key</CardTitle>
-        <CardDescription>
-          Validación de conectividad contra /v1/models
-        </CardDescription>
+        <CardDescription>Validación de conectividad contra /v1/models</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          {state.status === "loading" && <Badge tone="muted">Validando…</Badge>}
-          {state.status === "ok" && (
-            <Badge tone="success">OK · {state.modelCount ?? "?"} modelos visibles</Badge>
+          {status.status === "ok" && (
+            <Badge tone="success">OK · {status.modelCount ?? "?"} modelos visibles</Badge>
           )}
-          {state.status === "error" && <Badge tone="danger">Sin conexión</Badge>}
-          {state.status === "idle" && <Badge tone="muted">Sin probar</Badge>}
+          {status.status === "error" && <Badge tone="danger">Sin conexión</Badge>}
+          {status.status === "missing" && <Badge tone="warning">Sin configurar</Badge>}
         </div>
-        {state.message && (
-          <p className="text-xs text-muted-foreground">{state.message}</p>
-        )}
-        <Button variant="outline" size="sm" onClick={checkKey} disabled={state.status === "loading"}>
-          Reintentar validación
-        </Button>
+        {status.message && <p className="text-xs text-muted-foreground">{status.message}</p>}
+        <KeyStatusRetryButton />
       </CardContent>
     </Card>
   );

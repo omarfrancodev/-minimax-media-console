@@ -1,47 +1,65 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { UsageRetryButton } from "@/components/dashboard/usage-retry-button";
+import { getEnv, hasApiKey } from "@/lib/env";
+import { recordUsageSnapshot } from "@/lib/usage/tracker";
 import { formatDate } from "@/lib/utils";
 
-interface UsageState {
-  status: "idle" | "loading" | "ok" | "error";
+interface UsageStatus {
+  status: "ok" | "error" | "missing";
   data?: unknown;
   capturedAt?: string;
   message?: string;
 }
 
-export function UsageCard() {
-  const [state, setState] = useState<UsageState>({ status: "idle" });
-
-  async function fetchUsage() {
-    setState({ status: "loading" });
-    try {
-      const res = await fetch("/api/minimax/usage/remains", { cache: "no-store" });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        setState({
-          status: "ok",
-          data: data.data,
-          capturedAt: data.capturedAt,
-        });
-      } else {
-        setState({
-          status: "error",
-          message: data.error?.message ?? "Sin acceso a usage/remains",
-        });
-      }
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Error desconocido";
-      setState({ status: "error", message: msg });
-    }
+async function fetchUsage(): Promise<UsageStatus> {
+  if (!hasApiKey()) {
+    return {
+      status: "missing",
+      message: "MINIMAX_API_KEY no está configurada.",
+    };
   }
+  const env = getEnv();
+  try {
+    const res = await fetch(env.MINIMAX_TOKEN_PLAN_REMAINS_URL, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${env.MINIMAX_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+    });
+    const text = await res.text();
+    let parsed: unknown = null;
+    if (text) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = text;
+      }
+    }
+    if (!res.ok) {
+      return {
+        status: "error",
+        message: `Error HTTP ${res.status} al consultar usage/remains.`,
+      };
+    }
+    await recordUsageSnapshot("token_plan_remains", parsed);
+    return {
+      status: "ok",
+      data: parsed,
+      capturedAt: new Date().toISOString(),
+    };
+  } catch (e) {
+    return {
+      status: "error",
+      message: e instanceof Error ? e.message : "Error desconocido",
+    };
+  }
+}
 
-  useEffect(() => {
-    void fetchUsage();
-  }, []);
+export async function UsageCard() {
+  const status = await fetchUsage();
 
   return (
     <Card>
@@ -50,28 +68,28 @@ export function UsageCard() {
         <CardDescription>Último snapshot persistido en SQLite</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {state.status === "ok" && (
+        {status.status === "ok" && (
           <>
             <Badge tone="success">Snapshot capturado</Badge>
-            <p className="text-xs text-muted-foreground">
-              {formatDate(state.capturedAt)}
-            </p>
+            <p className="text-xs text-muted-foreground">{formatDate(status.capturedAt)}</p>
             <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-[11px] leading-snug">
-              {JSON.stringify(state.data, null, 2)}
+              {JSON.stringify(status.data, null, 2)}
             </pre>
           </>
         )}
-        {state.status === "loading" && <Badge tone="muted">Cargando…</Badge>}
-        {state.status === "error" && (
+        {status.status === "error" && (
           <>
             <Badge tone="warning">Sin snapshot</Badge>
-            <p className="text-xs text-muted-foreground">{state.message}</p>
+            <p className="text-xs text-muted-foreground">{status.message}</p>
           </>
         )}
-        {state.status === "idle" && <Badge tone="muted">Sin consultar</Badge>}
-        <Button variant="outline" size="sm" onClick={fetchUsage} disabled={state.status === "loading"}>
-          Reintentar snapshot
-        </Button>
+        {status.status === "missing" && (
+          <>
+            <Badge tone="warning">Sin API key</Badge>
+            <p className="text-xs text-muted-foreground">{status.message}</p>
+          </>
+        )}
+        <UsageRetryButton />
       </CardContent>
     </Card>
   );
