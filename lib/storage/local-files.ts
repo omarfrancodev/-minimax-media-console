@@ -1,3 +1,4 @@
+import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { getEnv } from "@/lib/env";
@@ -7,6 +8,14 @@ import { getEnv } from "@/lib/env";
  * Reglas:
  *   - Las rutas se resuelven siempre dentro de LOCAL_STORAGE_ROOT.
  *   - Ningún path construido a partir de input del usuario sale del root.
+ *   - Este módulo es server-only y solo se ejecuta en Route Handlers
+ *     (`runtime = "nodejs"`).
+ *
+ * Nota sobre Turbopack:
+ *   Turbopack emite un warning NFT durante `next build` porque este
+ *   módulo combina `path.resolve` con `process.cwd()`. Es informativo,
+ *   no impide el build, y la app funciona en runtime. La causa y las
+ *   mitigaciones intentadas están documentadas en `next.config.ts`.
  */
 
 export type StoragePurpose = "image" | "video" | "audio" | "music" | "upload" | "tmp";
