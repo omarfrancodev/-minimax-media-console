@@ -14,6 +14,12 @@ Reglas estrictas:
 - El JSON debe tener las claves: optimized_prompt, negative_prompt (string|null), rationale, parameters, warnings.
 - parameters puede incluir style, lighting, composition, camera, mood (strings o null).
 - warnings es un array de strings; vacío si no hay advertencias.
+
+Reglas anti-placeholder (CRÍTICO):
+- NUNCA uses "..." ni "…" ni "[INSERTAR...]" ni placeholders similares como valor.
+- Cada string debe ser texto real y concreto (mínimo ~20 palabras para optimized_prompt y rationale).
+- Si una clave no aplica, devuélvela como null (parameters) o string vacío solo si no aporta valor.
+- Está terminantemente prohibido devolver un JSON esqueleto de puntos suspensivos.
 `;
 
 const IMAGE_TEMPLATE = `Eres un optimizador de prompts para generación de imágenes.

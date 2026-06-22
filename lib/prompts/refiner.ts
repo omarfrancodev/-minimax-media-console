@@ -64,11 +64,21 @@ function extractJson(content: string): Record<string, unknown> | null {
 export async function refinePrompt(params: RefineParams): Promise<RefineResult> {
   const messages = buildMessages(params);
 
+  // Presupuesto para la salida del modelo.
+  //
+  // MiniMax-M3 puede consumir cientos de tokens en `reasoning_tokens`
+  // antes de empezar a producir texto. Con `max_completion_tokens: 800`
+  // observado en producción, el modelo agota el budget durante el
+  // razonamiento y devuelve un JSON esqueleto con "..." como valor
+  // (ej. `optimized_prompt: "..."`).
+  //
+  // Subimos a 2000 para dejar margen real para el JSON estructurado
+  // aún cuando M3 gaste ~700 tokens pensando.
   const body = {
     model: params.model,
     messages,
     temperature: 0.6,
-    max_completion_tokens: 800,
+    max_completion_tokens: 2000,
     response_format: { type: "json_object" },
   };
 
@@ -120,6 +130,24 @@ export async function refinePrompt(params: RefineParams): Promise<RefineResult> 
     };
   }
 
+  // Defensa en profundidad: si el modelo agotó el budget y devolvió
+  // placeholders ("...", "…", "[...]") en campos críticos, los
+  // descartamos como validación en vez de pasarlos al UI.
+  const placeholder = detectPlaceholderFields(json);
+  if (placeholder) {
+    return {
+      ok: false,
+      data: json,
+      content,
+      usage: res.data?.usage ?? null,
+      error: {
+        kind: "validation",
+        message: `El modelo devolvió un placeholder (${placeholder}) en lugar de contenido real. Reintenta con otro modelo o un input más breve.`,
+        code: null,
+      },
+    };
+  }
+
   return {
     ok: true,
     data: json,
@@ -127,4 +155,39 @@ export async function refinePrompt(params: RefineParams): Promise<RefineResult> 
     usage: res.data?.usage ?? null,
     error: null,
   };
+}
+
+/**
+ * Detecta valores placeholder ("...", "…", "[...]", "TBD", etc.) en los
+ * campos de string del JSON refinado.
+ *
+ * Devuelve el nombre del primer campo afectado, o null si todos los
+ * campos contienen texto real.
+ */
+export function detectPlaceholderFields(json: Record<string, unknown>): string | null {
+  const PLACEHOLDER_RE = /^(?:\.{3}|…|\[\s*(?:insertar|tbd|to\s*do|todo|xxx|n\/a|placeholder)[^\]]*\]|tbd)$/i;
+  const TRIVIAL_RE = /^[\s.…\-_]+$/;
+
+  const isPlaceholder = (v: unknown): boolean => {
+    if (typeof v !== "string") return false;
+    const trimmed = v.trim();
+    if (!trimmed) return false; // null-equivalent (ausencia) no es placeholder
+    if (PLACEHOLDER_RE.test(trimmed)) return true;
+    if (TRIVIAL_RE.test(trimmed)) return true;
+    return false;
+  };
+
+  const topLevel = ["optimized_prompt", "negative_prompt", "rationale"] as const;
+  for (const key of topLevel) {
+    if (isPlaceholder(json[key])) return key;
+  }
+
+  const parameters = json.parameters;
+  if (parameters && typeof parameters === "object") {
+    for (const [k, v] of Object.entries(parameters as Record<string, unknown>)) {
+      if (isPlaceholder(v)) return `parameters.${k}`;
+    }
+  }
+
+  return null;
 }
