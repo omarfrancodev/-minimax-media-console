@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     );
   }
 
-  const absolute = path.resolve(storageRoot(), rel);
+  const absolute = path.resolve(/* turbopackIgnore: true */ storageRoot(), rel);
   if (!absolute.startsWith(storageRoot() + path.sep)) {
     return NextResponse.json(
       { ok: false, error: { kind: "validation", message: "ruta fuera del storage root" } },
