@@ -8,10 +8,13 @@ Consola web local para explorar y operar capacidades multimedia de MiniMax desde
 
 ## 1. Stack
 
-- **Next.js 15** (App Router) + **React 19** + **TypeScript**
-- **Prisma** + **SQLite** para historial, usage snapshots, capability checks, feature flags, local files, prompt templates
-- **Tailwind CSS** para UI
+- **Next.js 16** (App Router, Turbopack) + **React 19** + **TypeScript**
+- **Prisma 6** + **SQLite** para historial, usage snapshots, capability checks, feature flags, local files, prompt templates
+- **Tailwind CSS** + **shadcn/ui** (componentes en `components/ui/`) para la base visual
+- **SWR** para datos cliente dinámicos (provider en `components/providers/swr-provider.tsx`)
+- **Swiper** para carruseles/sliders multimedia (wrapper en `components/media/media-swiper.tsx`)
 - **Zod** para validación de payloads internos
+- **ESLint** (flat config Next + reglas airbnb-equivalentes) + **Prettier** + **eslint-config-prettier**
 - **Vitest** para tests unitarios
 
 ---
@@ -21,7 +24,7 @@ Consola web local para explorar y operar capacidades multimedia de MiniMax desde
 ```text
 minimax-media-console/
 ├─ app/
-│  ├─ layout.tsx                    Layout raíz con navegación
+│  ├─ layout.tsx                    Layout raíz con navegación + SWRProvider
 │  ├─ page.tsx                      Redirige a /dashboard
 │  ├─ dashboard/                    Dashboard principal
 │  ├─ prompts/                      Refinador de prompts
@@ -46,8 +49,15 @@ minimax-media-console/
 │     ├─ files/
 │     └─ files/content/
 ├─ components/
-│  ├─ ui/                           Componentes UI base (Card, Button, Badge)
-│  └─ dashboard/                    Componentes del dashboard
+│  ├─ ui/                           Componentes UI base (shadcn-style)
+│  ├─ dashboard/                    Componentes del dashboard
+│  ├─ media/                        Wrappers multimedia (Swiper, etc.)
+│  └─ providers/                    SWRProvider y otros contextos globales
+├─ hooks/
+│  ├─ use-capabilities.ts           SWR: snapshot de features + probes
+│  ├─ use-usage-remains.ts          SWR: último snapshot token_plan/remains
+│  ├─ use-video-task.ts             SWR: polling configurable de tareas async
+│  └─ use-recent-generations.ts     SWR: historial reciente
 ├─ lib/
 │  ├─ env.ts                        Validación Zod de variables de entorno
 │  ├─ db.ts                         Cliente Prisma
@@ -85,6 +95,10 @@ minimax-media-console/
 │  └─ capabilities.test.ts
 ├─ docs/                            Documentación del proyecto (decisiones, diseño, plan, roadmap)
 ├─ .env.example
+├─ .prettierrc.json
+├─ .prettierignore
+├─ components.json
+├─ eslint.config.mjs
 ├─ next.config.ts
 ├─ tailwind.config.ts
 ├─ postcss.config.mjs
@@ -126,19 +140,19 @@ La aplicación detecta automáticamente la presencia de la key. No la expongas e
 
 ## 5. Variables de entorno
 
-| Variable                          | Default                                | Descripción                                    |
-|-----------------------------------|----------------------------------------|------------------------------------------------|
-| `MINIMAX_API_KEY`                 | —                                      | API key de MiniMax. **Requerida**.             |
-| `MINIMAX_API_HOST`                | `https://api.minimax.io`               | Host base de la API.                           |
-| `MINIMAX_TOKEN_PLAN_REMAINS_URL`  | `https://www.minimax.io/v1/token_plan/remains` | Endpoint de usage/remains.            |
-| `MINIMAX_KEY_TYPE`                | `subscription`                         | `subscription` o `pay_as_you_go`.              |
-| `DATABASE_URL`                    | `file:./dev.db`                        | Ruta de SQLite.                                |
-| `LOCAL_STORAGE_ROOT`              | `./storage`                            | Carpeta para outputs multimedia.               |
-| `DEFAULT_TEXT_MODEL`              | `MiniMax-M3`                           | Modelo default para refiner.                   |
-| `DEFAULT_PROMPT_REFINER_MODEL`    | `MiniMax-M3`                           | Modelo default del refiner.                    |
-| `ENABLE_VIDEO`                    | `probe_required`                       | `true` \| `false` \| `probe_required`.         |
-| `ENABLE_VOICE_CLONE`              | `false`                                | `true` \| `false`.                             |
-| `ENABLE_VOICE_DESIGN`             | `false`                                | `true` \| `false`.                             |
+| Variable                         | Default                                        | Descripción                            |
+| -------------------------------- | ---------------------------------------------- | -------------------------------------- |
+| `MINIMAX_API_KEY`                | —                                              | API key de MiniMax. **Requerida**.     |
+| `MINIMAX_API_HOST`               | `https://api.minimax.io`                       | Host base de la API.                   |
+| `MINIMAX_TOKEN_PLAN_REMAINS_URL` | `https://www.minimax.io/v1/token_plan/remains` | Endpoint de usage/remains.             |
+| `MINIMAX_KEY_TYPE`               | `subscription`                                 | `subscription` o `pay_as_you_go`.      |
+| `DATABASE_URL`                   | `file:./dev.db`                                | Ruta de SQLite.                        |
+| `LOCAL_STORAGE_ROOT`             | `./storage`                                    | Carpeta para outputs multimedia.       |
+| `DEFAULT_TEXT_MODEL`             | `MiniMax-M3`                                   | Modelo default para refiner.           |
+| `DEFAULT_PROMPT_REFINER_MODEL`   | `MiniMax-M3`                                   | Modelo default del refiner.            |
+| `ENABLE_VIDEO`                   | `probe_required`                               | `true` \| `false` \| `probe_required`. |
+| `ENABLE_VOICE_CLONE`             | `false`                                        | `true` \| `false`.                     |
+| `ENABLE_VOICE_DESIGN`            | `false`                                        | `true` \| `false`.                     |
 
 > `.env.example` contiene la versión sin secretos.
 
@@ -146,21 +160,21 @@ La aplicación detecta automáticamente la presencia de la key. No la expongas e
 
 ## 6. Endpoints internos (BFF)
 
-| Método | Ruta                                       | Descripción                                       |
-|--------|--------------------------------------------|---------------------------------------------------|
-| GET    | `/api/minimax/models`                      | Valida key contra `/v1/models`.                  |
-| GET    | `/api/minimax/usage/remains`               | Llama token_plan/remains y guarda snapshot.       |
-| GET    | `/api/minimax/capabilities`                | Devuelve features y último probe.                |
-| POST   | `/api/minimax/prompts/refine`              | Refina prompt con modelo de texto.               |
-| POST   | `/api/minimax/image/generate`              | Genera imagen, descarga y guarda.                |
-| POST   | `/api/minimax/speech/generate`             | Genera TTS, decodifica y guarda.                 |
-| POST   | `/api/minimax/music/generate`              | Genera música y guarda.                          |
-| POST   | `/api/minimax/video/probe`                 | Ejecuta probe (consume cuota).                   |
-| POST   | `/api/minimax/video/tasks`                 | Crea tarea de video.                             |
-| GET    | `/api/minimax/video/tasks/:id`             | Estado de la tarea.                              |
-| POST   | `/api/minimax/video/tasks/:id/download`    | Descarga por file_id.                            |
-| GET    | `/api/minimax/files`                       | Lista outputs locales.                           |
-| GET    | `/api/minimax/files/content?path=<rel>`    | Sirve archivo desde storage.                     |
+| Método | Ruta                                    | Descripción                                 |
+| ------ | --------------------------------------- | ------------------------------------------- |
+| GET    | `/api/minimax/models`                   | Valida key contra `/v1/models`.             |
+| GET    | `/api/minimax/usage/remains`            | Llama token_plan/remains y guarda snapshot. |
+| GET    | `/api/minimax/capabilities`             | Devuelve features y último probe.           |
+| POST   | `/api/minimax/prompts/refine`           | Refina prompt con modelo de texto.          |
+| POST   | `/api/minimax/image/generate`           | Genera imagen, descarga y guarda.           |
+| POST   | `/api/minimax/speech/generate`          | Genera TTS, decodifica y guarda.            |
+| POST   | `/api/minimax/music/generate`           | Genera música y guarda.                     |
+| POST   | `/api/minimax/video/probe`              | Ejecuta probe (consume cuota).              |
+| POST   | `/api/minimax/video/tasks`              | Crea tarea de video.                        |
+| GET    | `/api/minimax/video/tasks/:id`          | Estado de la tarea.                         |
+| POST   | `/api/minimax/video/tasks/:id/download` | Descarga por file_id.                       |
+| GET    | `/api/minimax/files`                    | Lista outputs locales.                      |
+| GET    | `/api/minimax/files/content?path=<rel>` | Sirve archivo desde storage.                |
 
 ---
 
@@ -214,8 +228,11 @@ Cobertura actual:
 "dev": "next dev",
 "build": "next build",
 "start": "next start",
-"lint": "next lint",
+"lint": "eslint .",
+"format": "prettier --write .",
+"format:check": "prettier --check .",
 "typecheck": "tsc --noEmit",
+"validate": "npm run lint && npm run format:check && npm run typecheck",
 "prisma:generate": "prisma generate",
 "prisma:migrate": "prisma migrate dev",
 "prisma:studio": "prisma studio",
@@ -223,9 +240,46 @@ Cobertura actual:
 "test:watch": "vitest"
 ```
 
+`npm run validate` es el **quality gate** antes de un PR.
+
 ---
 
-## 12. Decisiones y diseño
+## 12. Cumplimiento vs `minimax-media-console-docs/`
+
+| Decisión                                      | Estado          | Notas                                                                                                                           |
+| --------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js App Router + BFF único                | ✅              | `next 16.2.9` con `runtime = "nodejs"` en Route Handlers                                                                        |
+| Tailwind CSS obligatorio                      | ✅              | `tailwind.config.ts` + `globals.css`                                                                                            |
+| shadcn/ui obligatorio                         | ✅              | `components.json` + `components/ui/{badge,button,card}.tsx` escritos según convención shadcn                                    |
+| ESLint                                        | ⚠️ Parcial      | Flat config con preset Next + reglas airbnb-equivalentes. Ver nota más abajo                                                    |
+| Prettier                                      | ✅              | `.prettierrc.json` + scripts `format`/`format:check`                                                                            |
+| `npm run validate`                            | ✅              | Quality gate definido en `package.json`                                                                                         |
+| SWR provider + hooks                          | ✅              | `components/providers/swr-provider.tsx` + `hooks/{use-capabilities,use-usage-remains,use-video-task,use-recent-generations}.ts` |
+| Swiper wrapper                                | ✅              | `components/media/media-swiper.tsx`                                                                                             |
+| API key protegida server-side                 | ✅              | `lib/env.ts` (Zod), `lib/minimax/client.ts` (Authorization server-side)                                                         |
+| SQLite + Prisma                               | ✅              | Prisma 6.19, schema compatible con `url = env("DATABASE_URL")`                                                                  |
+| Validación Zod en endpoints internos          | ✅              | `lib/minimax/schemas.ts` + `safeParse` en cada route                                                                            |
+| Errores normalizados                          | ✅              | `lib/minimax/errors.ts` (CODE_MAP) + `error-normalize.ts`                                                                       |
+| Prompt refiner con M3 / M2.7                  | ✅              | `lib/prompts/{refiner,templates}.ts` + `app/prompts/page.tsx`                                                                   |
+| Imagen, Speech, Música                        | ✅              | Wrappers en `lib/minimax/{image,speech,music}.ts`                                                                               |
+| Video = `probe_required`                      | ✅              | `app/video/page.tsx` + `app/api/minimax/video/{probe,tasks}/route.ts`                                                           |
+| Feature flags + capabilities                  | ✅              | `lib/minimax/capabilities.ts` + `app/api/minimax/capabilities/route.ts`                                                         |
+| Historial, usage snapshots, capability checks | ✅              | Prisma models `Generation`, `UsageSnapshot`, `CapabilityCheck`                                                                  |
+| Costo estimado por modalidad                  | ✅              | `lib/usage/estimator.ts` + `pricing.ts`                                                                                         |
+| Storage local por carpetas                    | ✅              | `lib/storage/local-files.ts` con `path.resolve` protegido contra NFT de Turbopack                                               |
+| Tests mínimos                                 | ✅              | `tests/{capabilities,errors,estimator}.test.ts` con Vitest                                                                      |
+| `eslint-config-airbnb-extended`               | ⚠️ Diferido     | Ver nota                                                                                                                        |
+| `prisma.config.ts` (Prisma 7)                 | ❌ No requerido | El proyecto corre en Prisma 6.19, donde `datasource.url` sigue soportado                                                        |
+
+### Notas técnicas explícitas
+
+- **ESLint airbnb-extended**: la documentación lo declara como estándar, pero su árbol de peer-deps aún no es estable con React 19 + Next 16 + flat config. La configuración actual parte del preset oficial de Next (que cubre React/TypeScript/JSX-A11y) y suma reglas equivalentes a airbnb (`@typescript-eslint/no-explicit-any`, `react-hooks/exhaustive-deps`, `prefer-const`, `eqeqeq`, etc.). Cuando el ecosistema madure, este archivo se reemplaza por `extends: [airbnb-extended]` sin tocar el resto.
+- **Prisma 7 / `prisma.config.ts`**: la extensión de VS Code marca `datasource.url` como deprecado asumiendo Prisma 7. El proyecto usa Prisma 6.19 donde esa sintaxis sigue soportada y documentada. Migrar a Prisma 7 es un trabajo aparte que debe evaluarse cuando se decida saltar a la versión 7.x.
+- **Turbopack + `process.cwd()`**: `storageRoot()` mezcla `process.cwd()` con una variable de entorno, lo que impedía a Turbopack hacer tree-shaking estático del filesystem. Se resolvió con comentarios `/* turbopackIgnore: true */` en los `path.resolve` críticos.
+
+---
+
+## 13. Decisiones y diseño
 
 Las decisiones de producto, diseño técnico, alcance MVP, plan de implementación y roadmap viven en `minimax-media-console-docs/`:
 
@@ -237,6 +291,6 @@ Las decisiones de producto, diseño técnico, alcance MVP, plan de implementaci�
 
 ---
 
-## 13. Aviso
+## 14. Aviso
 
 Esta consola es **local y personal**. La pricing reference es editable y aproximada. El billing real depende de la consola oficial de MiniMax. Las llamadas a endpoints se hacen desde el BFF; los outputs multimedia se guardan localmente; nada sale a un servicio externo fuera de MiniMax.
