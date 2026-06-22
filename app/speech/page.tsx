@@ -70,7 +70,8 @@ export default function SpeechPage() {
       <header>
         <h1 className="text-2xl font-semibold">Speech / TTS</h1>
         <p className="text-sm text-muted-foreground">
-          Síntesis de voz corta. Audio se guarda en <code className="font-mono">./storage/audio</code>.
+          Síntesis de voz corta. Audio se guarda en{" "}
+          <code className="font-mono">./storage/audio</code>.
         </p>
       </header>
 
@@ -144,7 +145,9 @@ export default function SpeechPage() {
                   max={2}
                   className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
                   value={speed}
-                  onChange={(e) => setSpeed(Math.max(0.5, Math.min(2, Number(e.target.value) || 1)))}
+                  onChange={(e) =>
+                    setSpeed(Math.max(0.5, Math.min(2, Number(e.target.value) || 1)))
+                  }
                 />
               </label>
             </div>
@@ -170,7 +173,8 @@ export default function SpeechPage() {
             {response?.ok && response.audio && (
               <div className="space-y-3">
                 <Badge tone="success">
-                  {response.audio.format.toUpperCase()} · {Math.round(response.audio.sizeBytes / 1024)} KB
+                  {response.audio.format.toUpperCase()} ·{" "}
+                  {Math.round(response.audio.sizeBytes / 1024)} KB
                 </Badge>
                 <p className="text-xs text-muted-foreground">
                   Caracteres: {response.audio.characters ?? "—"}
@@ -178,7 +182,11 @@ export default function SpeechPage() {
                 <p className="font-mono text-xs text-muted-foreground">
                   {response.audio.localPath}
                 </p>
-                <audio controls className="w-full" src={`/api/minimax/files/content?path=${encodeURIComponent(response.audio.localPath)}`}>
+                <audio
+                  controls
+                  className="w-full"
+                  src={`/api/minimax/files/content?path=${encodeURIComponent(response.audio.localPath)}`}
+                >
                   <track kind="captions" />
                 </audio>
               </div>

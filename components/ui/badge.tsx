@@ -1,13 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-type BadgeTone =
-  | "default"
-  | "muted"
-  | "success"
-  | "warning"
-  | "danger"
-  | "info";
+type BadgeTone = "default" | "muted" | "success" | "warning" | "danger" | "info";
 
 const tones: Record<BadgeTone, string> = {
   default: "bg-primary/10 text-primary",

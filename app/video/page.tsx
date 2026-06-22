@@ -157,7 +157,11 @@ export default function VideoPage() {
 
   const videoEnabled = caps?.features?.video?.enabled === "true";
   const lastVideoProbe = caps?.probes?.find((p) => p.feature === "video");
-  const canCreate = videoEnabled && (!caps?.features?.video || caps?.features?.video?.enabled !== "probe_required" || lastVideoProbe?.status === "available");
+  const canCreate =
+    videoEnabled &&
+    (!caps?.features?.video ||
+      caps?.features?.video?.enabled !== "probe_required" ||
+      lastVideoProbe?.status === "available");
 
   return (
     <div className="space-y-6">
@@ -268,9 +272,7 @@ export default function VideoPage() {
               {taskStatus && (
                 <p>
                   <span className="font-mono text-xs text-muted-foreground">status:</span>{" "}
-                  <Badge tone={statusTone(taskStatus.status)}>
-                    {taskStatus.status ?? "—"}
-                  </Badge>
+                  <Badge tone={statusTone(taskStatus.status)}>{taskStatus.status ?? "—"}</Badge>
                 </p>
               )}
               {taskStatus?.fileId && (
@@ -293,9 +295,7 @@ export default function VideoPage() {
                 Descargar a storage
               </Button>
               {downloadResp?.ok && (
-                <p className="mt-2 text-xs text-emerald-700">
-                  Guardado: {downloadResp.localPath}
-                </p>
+                <p className="mt-2 text-xs text-emerald-700">Guardado: {downloadResp.localPath}</p>
               )}
               {downloadResp && !downloadResp.ok && (
                 <p className="mt-2 text-xs text-red-700">{downloadResp.error?.message}</p>

@@ -18,7 +18,10 @@ interface Params {
 export async function POST(_req: Request, ctx: Params) {
   if (!hasApiKey()) {
     return NextResponse.json(
-      { ok: false, error: { kind: "auth", code: "MISSING_API_KEY", message: "API key no configurada" } },
+      {
+        ok: false,
+        error: { kind: "auth", code: "MISSING_API_KEY", message: "API key no configurada" },
+      },
       { status: 503 },
     );
   }
@@ -45,7 +48,10 @@ export async function POST(_req: Request, ctx: Params) {
 
   if (!downloaded.ok) {
     return NextResponse.json(
-      { ok: false, error: { kind: "provider_error", message: downloaded.error ?? "descarga fallida" } },
+      {
+        ok: false,
+        error: { kind: "provider_error", message: downloaded.error ?? "descarga fallida" },
+      },
       { status: 502 },
     );
   }

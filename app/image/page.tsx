@@ -60,7 +60,8 @@ export default function ImagePage() {
       <header>
         <h1 className="text-2xl font-semibold">Generación de imágenes</h1>
         <p className="text-sm text-muted-foreground">
-          Modelo <span className="font-mono">{MINIMAX_MODELS.image[0]}</span> con prompt refinado opcional.
+          Modelo <span className="font-mono">{MINIMAX_MODELS.image[0]}</span> con prompt refinado
+          opcional.
         </p>
       </header>
 
@@ -149,9 +150,7 @@ export default function ImagePage() {
             <CardDescription>Resultado e historial local</CardDescription>
           </CardHeader>
           <CardContent>
-            {!response && (
-              <p className="text-sm text-muted-foreground">Sin resultados aún.</p>
-            )}
+            {!response && <p className="text-sm text-muted-foreground">Sin resultados aún.</p>}
             {response && !response.ok && (
               <div className="space-y-2">
                 <Badge tone="danger">Error</Badge>
@@ -162,7 +161,10 @@ export default function ImagePage() {
               <div className="space-y-3">
                 <Badge tone="success">Generada · {response.storedPath ?? "sin storage"}</Badge>
                 {response.outputs?.map((o, idx) => (
-                  <div key={`${o.url ?? "out"}-${idx}`} className="overflow-hidden rounded-md border border-border">
+                  <div
+                    key={`${o.url ?? "out"}-${idx}`}
+                    className="overflow-hidden rounded-md border border-border"
+                  >
                     {o.url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={o.url} alt={`output-${idx}`} className="h-auto w-full" />

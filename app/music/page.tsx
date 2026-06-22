@@ -22,7 +22,11 @@ function MusicOutput({ audio }: Readonly<{ audio: NonNullable<MusicResponse["aud
     return (
       <div className="space-y-3">
         <Badge tone="success">Guardado: {audio.localPath}</Badge>
-        <audio controls className="w-full" src={`/api/minimax/files/content?path=${encodeURIComponent(audio.localPath)}`}>
+        <audio
+          controls
+          className="w-full"
+          src={`/api/minimax/files/content?path=${encodeURIComponent(audio.localPath)}`}
+        >
           <track kind="captions" />
         </audio>
       </div>
@@ -72,7 +76,8 @@ export default function MusicPage() {
       <header>
         <h1 className="text-2xl font-semibold">Generación musical</h1>
         <p className="text-sm text-muted-foreground">
-          Prompt + lyrics opcionales. Modelo <span className="font-mono">{MINIMAX_MODELS.music[0]}</span>.
+          Prompt + lyrics opcionales. Modelo{" "}
+          <span className="font-mono">{MINIMAX_MODELS.music[0]}</span>.
         </p>
       </header>
 

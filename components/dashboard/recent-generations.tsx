@@ -27,9 +27,7 @@ export async function RecentGenerations() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <Badge tone="muted">{g.modality}</Badge>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {g.model}
-                    </span>
+                    <span className="font-mono text-xs text-muted-foreground">{g.model}</span>
                     <StatusBadge status={g.status} />
                   </div>
                   <p className="mt-1 truncate text-xs text-muted-foreground">

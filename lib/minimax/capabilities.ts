@@ -78,11 +78,7 @@ export function getDefaultCapabilities(): Record<string, FeatureConfig> {
     },
     video: {
       enabled: parseMode(env.ENABLE_VIDEO),
-      models: [
-        "MiniMax-Hailuo-2.3",
-        "MiniMax-Hailuo-2.3-Fast",
-        "MiniMax-Hailuo-02",
-      ],
+      models: ["MiniMax-Hailuo-2.3", "MiniMax-Hailuo-2.3-Fast", "MiniMax-Hailuo-02"],
       requiresConfirmation: true,
     },
     voiceClone: {

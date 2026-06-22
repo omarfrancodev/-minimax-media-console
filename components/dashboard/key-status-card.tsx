@@ -15,7 +15,11 @@ function countModels(payload: unknown): number | undefined {
   if (!payload || typeof payload !== "object") return undefined;
   const obj = payload as { data?: unknown };
   if (Array.isArray(obj.data)) return obj.data.length;
-  if (obj.data && typeof obj.data === "object" && Array.isArray((obj.data as { data?: unknown[] }).data)) {
+  if (
+    obj.data &&
+    typeof obj.data === "object" &&
+    Array.isArray((obj.data as { data?: unknown[] }).data)
+  ) {
     return (obj.data as { data: unknown[] }).data.length;
   }
   return undefined;

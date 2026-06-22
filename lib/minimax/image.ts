@@ -42,11 +42,7 @@ interface ImageProviderResponse {
 
 function extractOutputs(parsed: ImageProviderResponse): ImageOutputItem[] {
   const candidates =
-    parsed.data?.image_urls ??
-    parsed.data?.images ??
-    parsed.image_urls ??
-    parsed.images ??
-    [];
+    parsed.data?.image_urls ?? parsed.data?.images ?? parsed.image_urls ?? parsed.images ?? [];
   if (candidates.length > 0) {
     return candidates.map((u) => ({ url: u }));
   }

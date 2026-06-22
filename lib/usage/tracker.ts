@@ -9,12 +9,7 @@ import { prisma } from "@/lib/db";
 import type { MiniMaxError } from "@/lib/minimax/errors";
 import { estimateCostUsd, type EstimateParams } from "@/lib/usage/estimator";
 
-export type GenerationStatus =
-  | "pending"
-  | "running"
-  | "completed"
-  | "failed"
-  | "cancelled";
+export type GenerationStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
 
 export interface CreateGenerationInput {
   modality: string;
@@ -92,7 +87,8 @@ export async function updateGeneration(input: UpdateGenerationInput) {
       errorCode: input.error ? String(input.error.code ?? "") : undefined,
       errorMessage: input.error ? input.error.message : undefined,
       rawResponseJson: input.rawResponse ? safeStringify(input.rawResponse) : undefined,
-      completedAt: input.status === "completed" || input.status === "failed" ? new Date() : undefined,
+      completedAt:
+        input.status === "completed" || input.status === "failed" ? new Date() : undefined,
     },
   });
 }

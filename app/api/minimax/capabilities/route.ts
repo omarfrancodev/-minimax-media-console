@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  getDefaultCapabilities,
-  type CapabilitiesSnapshot,
-} from "@/lib/minimax/capabilities";
+import { getDefaultCapabilities, type CapabilitiesSnapshot } from "@/lib/minimax/capabilities";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -26,9 +26,7 @@ export async function POST(req: Request) {
         ok: false,
         error: {
           kind: "validation",
-          message: parsed.error.issues
-            .map((i) => `${i.path.join(".")}: ${i.message}`)
-            .join("; "),
+          message: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
         },
       },
       { status: 400 },

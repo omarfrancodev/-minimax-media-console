@@ -137,9 +137,7 @@ export default function PromptsPage() {
           </CardHeader>
           <CardContent>
             {!response && (
-              <p className="text-sm text-muted-foreground">
-                El resultado aparecerá aquí.
-              </p>
+              <p className="text-sm text-muted-foreground">El resultado aparecerá aquí.</p>
             )}
             {response && !response.ok && (
               <div className="space-y-2">

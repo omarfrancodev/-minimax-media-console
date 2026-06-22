@@ -1,9 +1,5 @@
 import { getEnv } from "@/lib/env";
-import {
-  type MiniMaxError,
-  type MiniMaxErrorCode,
-  buildMiniMaxError,
-} from "@/lib/minimax/errors";
+import { type MiniMaxError, type MiniMaxErrorCode, buildMiniMaxError } from "@/lib/minimax/errors";
 
 /**
  * Cliente HTTP interno hacia MiniMax.
@@ -48,10 +44,7 @@ interface ProviderErrorBody {
   error?: { message?: string; code?: string | number };
 }
 
-function buildUrl(
-  endpoint: string,
-  query?: MiniMaxRequestOptions["query"],
-): string {
+function buildUrl(endpoint: string, query?: MiniMaxRequestOptions["query"]): string {
   const env = getEnv();
   const base = env.MINIMAX_API_HOST.replace(/\/+$/, "");
   const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
@@ -67,11 +60,7 @@ function buildUrl(
   return url;
 }
 
-function safeLog(
-  endpoint: string,
-  status: number,
-  errorCode: MiniMaxErrorCode,
-): void {
+function safeLog(endpoint: string, status: number, errorCode: MiniMaxErrorCode): void {
   if (process.env.NODE_ENV === "production") return;
   const suffix = errorCode ? ` (code ${errorCode})` : "";
   console.log(`[minimax] ${endpoint} -> ${status}${suffix}`);
@@ -157,9 +146,10 @@ async function performFetch(
   });
 }
 
-function buildHeadersAndBody(
-  options: MiniMaxRequestOptions<unknown>,
-): { headers: Record<string, string>; body: BodyInit | undefined } {
+function buildHeadersAndBody(options: MiniMaxRequestOptions<unknown>): {
+  headers: Record<string, string>;
+  body: BodyInit | undefined;
+} {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${getEnv().MINIMAX_API_KEY}`,
   };
@@ -173,9 +163,7 @@ function buildHeadersAndBody(
   return { headers, body: JSON.stringify(options.body) };
 }
 
-async function executeFetch(
-  options: MiniMaxRequestOptions<unknown>,
-): Promise<MiniMaxResponse> {
+async function executeFetch(options: MiniMaxRequestOptions<unknown>): Promise<MiniMaxResponse> {
   const url = buildUrl(options.endpoint, options.query);
   const method = options.method ?? (options.body ? "POST" : "GET");
   const { headers, body } = buildHeadersAndBody(options);
@@ -189,11 +177,19 @@ async function executeFetch(
       status: 0,
       code: null,
       providerMessage: msg,
-      fallbackMessage:
-        "No se pudo conectar con MiniMax. Verifica tu red o el host configurado.",
+      fallbackMessage: "No se pudo conectar con MiniMax. Verifica tu red o el host configurado.",
     });
   }
-  return { ok: res.ok, status: res.status, data: null, error: null, raw: res, traceId: res.headers.get("trace-id") ?? undefined, taskId: res.headers.get("task-id") ?? undefined, fileId: res.headers.get("file-id") ?? undefined };
+  return {
+    ok: res.ok,
+    status: res.status,
+    data: null,
+    error: null,
+    raw: res,
+    traceId: res.headers.get("trace-id") ?? undefined,
+    taskId: res.headers.get("task-id") ?? undefined,
+    fileId: res.headers.get("file-id") ?? undefined,
+  };
 }
 
 async function handleBinaryDownload(
@@ -260,18 +256,16 @@ function buildErrorFromProvider(ctx: {
   });
 }
 
-function buildErrorFromInnerCode(
-  ctx: {
-    res: Response;
-    parsed: unknown;
-    code: number;
-    message: string | undefined;
-    traceId: string | undefined;
-    taskId: string | undefined;
-    fileId: string | undefined;
-    endpoint: string;
-  },
-): MiniMaxResponse {
+function buildErrorFromInnerCode(ctx: {
+  res: Response;
+  parsed: unknown;
+  code: number;
+  message: string | undefined;
+  traceId: string | undefined;
+  taskId: string | undefined;
+  fileId: string | undefined;
+  endpoint: string;
+}): MiniMaxResponse {
   safeLog(ctx.endpoint, ctx.res.status, ctx.code);
   return makeErrorResponse({
     status: ctx.res.status,
@@ -294,7 +288,13 @@ export async function minimaxRequest<TData = unknown, TBody = unknown>(
   }
   const { traceId, taskId, fileId } = exec;
   if (options.expectBinary) {
-    return (await handleBinaryDownload(res, options.endpoint, traceId, taskId, fileId)) as MiniMaxResponse<TData>;
+    return (await handleBinaryDownload(
+      res,
+      options.endpoint,
+      traceId,
+      taskId,
+      fileId,
+    )) as MiniMaxResponse<TData>;
   }
   const parsed = await parseJsonBody(res);
   if (!res.ok) {

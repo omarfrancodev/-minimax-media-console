@@ -31,9 +31,7 @@ export async function POST(req: Request) {
         ok: false,
         error: {
           kind: "validation",
-          message: parsed.error.issues
-            .map((i) => `${i.path.join(".")}: ${i.message}`)
-            .join("; "),
+          message: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
         },
       },
       { status: 400 },
@@ -44,7 +42,12 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: { kind: "auth", code: "MISSING_API_KEY", message: "API key no configurada", retriable: false },
+        error: {
+          kind: "auth",
+          code: "MISSING_API_KEY",
+          message: "API key no configurada",
+          retriable: false,
+        },
       },
       { status: 503 },
     );

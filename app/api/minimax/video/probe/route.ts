@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { videoProbeRequestSchema } from "@/lib/minimax/schemas";
 import { createVideoTask } from "@/lib/minimax/video";
-import { canExecuteFeature, getDefaultCapabilities, type FeatureStatus } from "@/lib/minimax/capabilities";
+import {
+  canExecuteFeature,
+  getDefaultCapabilities,
+  type FeatureStatus,
+} from "@/lib/minimax/capabilities";
 import { prisma } from "@/lib/db";
 import { recordCapabilityCheck } from "@/lib/usage/tracker";
 import { hasApiKey } from "@/lib/env";
@@ -34,9 +38,7 @@ export async function POST(req: Request) {
         ok: false,
         error: {
           kind: "validation",
-          message: parsed.error.issues
-            .map((i) => `${i.path.join(".")}: ${i.message}`)
-            .join("; "),
+          message: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
         },
       },
       { status: 400 },
@@ -47,7 +49,12 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: { kind: "auth", code: "MISSING_API_KEY", message: "API key no configurada", retriable: false },
+        error: {
+          kind: "auth",
+          code: "MISSING_API_KEY",
+          message: "API key no configurada",
+          retriable: false,
+        },
       },
       { status: 503 },
     );
@@ -115,10 +122,7 @@ export async function POST(req: Request) {
         : undefined,
       rawResponse: result.raw,
     });
-    return NextResponse.json(
-      { ok: false, error: result.error },
-      { status: 502 },
-    );
+    return NextResponse.json({ ok: false, error: result.error }, { status: 502 });
   }
 
   await recordCapabilityCheck({

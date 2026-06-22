@@ -29,10 +29,7 @@ export async function GET() {
   });
 
   if (!res.ok) {
-    return NextResponse.json(
-      { ok: false, error: res.error },
-      { status: res.status || 502 },
-    );
+    return NextResponse.json({ ok: false, error: res.error }, { status: res.status || 502 });
   }
 
   return NextResponse.json({

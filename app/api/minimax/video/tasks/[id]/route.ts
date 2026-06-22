@@ -13,7 +13,10 @@ interface Params {
 export async function GET(_req: Request, ctx: Params) {
   if (!hasApiKey()) {
     return NextResponse.json(
-      { ok: false, error: { kind: "auth", code: "MISSING_API_KEY", message: "API key no configurada" } },
+      {
+        ok: false,
+        error: { kind: "auth", code: "MISSING_API_KEY", message: "API key no configurada" },
+      },
       { status: 503 },
     );
   }
@@ -22,10 +25,7 @@ export async function GET(_req: Request, ctx: Params) {
   const result = await getVideoTaskStatus(id);
 
   if (!result.ok) {
-    return NextResponse.json(
-      { ok: false, error: result.error },
-      { status: 502 },
-    );
+    return NextResponse.json({ ok: false, error: result.error }, { status: 502 });
   }
 
   // Actualizar Generation con externalFileId cuando esté disponible
@@ -37,7 +37,11 @@ export async function GET(_req: Request, ctx: Params) {
   }
 
   // Si terminó, marcar completed/failed en DB
-  if (result.status === "completed" || result.status === "success" || result.status === "finished") {
+  if (
+    result.status === "completed" ||
+    result.status === "success" ||
+    result.status === "finished"
+  ) {
     await prisma.generation.updateMany({
       where: { externalTaskId: id, status: "running" },
       data: { status: "completed", completedAt: new Date() },

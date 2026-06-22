@@ -28,13 +28,9 @@ export async function RecentErrors() {
                   <span className="font-mono text-muted-foreground">
                     {g.modality} · {g.model}
                   </span>
-                  <span className="ml-auto text-muted-foreground">
-                    {formatDate(g.createdAt)}
-                  </span>
+                  <span className="ml-auto text-muted-foreground">{formatDate(g.createdAt)}</span>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {g.errorMessage ?? "—"}
-                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{g.errorMessage ?? "—"}</p>
               </li>
             ))}
           </ul>

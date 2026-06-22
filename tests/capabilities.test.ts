@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { canExecuteFeature, isFeatureVisible, type FeatureConfig, type CapabilityProbe } from "@/lib/minimax/capabilities";
+import {
+  canExecuteFeature,
+  isFeatureVisible,
+  type FeatureConfig,
+  type CapabilityProbe,
+} from "@/lib/minimax/capabilities";
 
 const featureTrue: FeatureConfig = { enabled: "true" };
 const featureFalse: FeatureConfig = { enabled: "false" };

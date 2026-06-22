@@ -6,24 +6,19 @@ import { z } from "zod";
  * La API key nunca debe llegar al cliente.
  */
 
-const boolLike = z
-  .union([z.boolean(), z.string()])
-  .transform((v) => {
-    if (typeof v === "boolean") return v;
-    const normalized = v.toLowerCase().trim();
-    if (normalized === "true" || normalized === "1") return true;
-    if (normalized === "false" || normalized === "0" || normalized === "") return false;
-    return normalized;
-  });
+const boolLike = z.union([z.boolean(), z.string()]).transform((v) => {
+  if (typeof v === "boolean") return v;
+  const normalized = v.toLowerCase().trim();
+  if (normalized === "true" || normalized === "1") return true;
+  if (normalized === "false" || normalized === "0" || normalized === "") return false;
+  return normalized;
+});
 
 const featureMode = z.enum(["true", "false", "probe_required"]);
 
 const envSchema = z.object({
   MINIMAX_API_KEY: z.string().min(1, "MINIMAX_API_KEY es requerida"),
-  MINIMAX_API_HOST: z
-    .string()
-    .url()
-    .default("https://api.minimax.io"),
+  MINIMAX_API_HOST: z.string().url().default("https://api.minimax.io"),
   MINIMAX_TOKEN_PLAN_REMAINS_URL: z
     .string()
     .url()
@@ -49,9 +44,7 @@ export function getEnv(): Env {
     const issues = parsed.error.issues
       .map((i) => `  - ${i.path.join(".")}: ${i.message}`)
       .join("\n");
-    throw new Error(
-      `Configuración inválida. Revisa .env.local.\n${issues}`,
-    );
+    throw new Error(`Configuración inválida. Revisa .env.local.\n${issues}`);
   }
   cachedEnv = parsed.data;
   return cachedEnv;

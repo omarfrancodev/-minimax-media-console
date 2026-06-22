@@ -39,14 +39,16 @@ export default function SettingsPage() {
                 <Badge tone="success">Configurada</Badge>
                 <p className="font-mono text-xs">{masked}</p>
                 <p className="text-xs text-muted-foreground">
-                  Para cambiarla, edita <code className="font-mono">.env.local</code> y reinicia el servidor.
+                  Para cambiarla, edita <code className="font-mono">.env.local</code> y reinicia el
+                  servidor.
                 </p>
               </>
             ) : (
               <>
                 <Badge tone="danger">Sin configurar</Badge>
                 <p className="text-xs text-muted-foreground">
-                  Añade <code className="font-mono">MINIMAX_API_KEY</code> a <code className="font-mono">.env.local</code> y reinicia.
+                  Añade <code className="font-mono">MINIMAX_API_KEY</code> a{" "}
+                  <code className="font-mono">.env.local</code> y reinicia.
                 </p>
               </>
             )}
@@ -81,9 +83,7 @@ export default function SettingsPage() {
               {Object.entries(features).map(([k, v]) => (
                 <li key={k} className="flex items-center justify-between">
                   <span>{k}</span>
-                  <Badge tone={flagTone(v.enabled)}>
-                    {v.enabled}
-                  </Badge>
+                  <Badge tone={flagTone(v.enabled)}>{v.enabled}</Badge>
                 </li>
               ))}
             </ul>
