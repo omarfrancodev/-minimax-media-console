@@ -109,6 +109,8 @@ export async function POST(req: Request) {
     if (downloaded.ok) {
       storedPath = downloaded.relativePath ?? null;
       storedSize = downloaded.sizeBytes ?? null;
+    } else {
+      console.warn(`[image/generate] storage failed: ${downloaded.error}`);
     }
   }
 
