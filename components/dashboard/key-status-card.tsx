@@ -60,10 +60,10 @@ export async function KeyStatusCard() {
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           {status.status === "ok" && (
-            <Badge tone="success">OK · {status.modelCount ?? "?"} modelos visibles</Badge>
+            <Badge variant="success">OK · {status.modelCount ?? "?"} modelos visibles</Badge>
           )}
-          {status.status === "error" && <Badge tone="danger">Sin conexión</Badge>}
-          {status.status === "missing" && <Badge tone="warning">Sin configurar</Badge>}
+          {status.status === "error" && <Badge variant="destructive">Sin conexión</Badge>}
+          {status.status === "missing" && <Badge variant="warning">Sin configurar</Badge>}
         </div>
         {status.message && <p className="text-xs text-muted-foreground">{status.message}</p>}
         <KeyStatusRetryButton />

@@ -47,10 +47,10 @@ export function UsageRetryButton() {
       {result && (
         <div className="flex items-center gap-2">
           {result.status === "ok" ? (
-            <Badge tone="success">Snapshot refrescado</Badge>
+            <Badge variant="success">Snapshot refrescado</Badge>
           ) : (
             <>
-              <Badge tone="danger">Error</Badge>
+              <Badge variant="destructive">Error</Badge>
               {result.message && (
                 <span className="text-xs text-muted-foreground">{result.message}</span>
               )}

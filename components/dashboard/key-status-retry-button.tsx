@@ -61,10 +61,10 @@ export function KeyStatusRetryButton() {
       {result && (
         <div className="flex items-center gap-2">
           {result.status === "ok" ? (
-            <Badge tone="success">Reintento OK · {result.modelCount ?? "?"} modelos</Badge>
+            <Badge variant="success">Reintento OK · {result.modelCount ?? "?"} modelos</Badge>
           ) : (
             <>
-              <Badge tone="danger">Reintento falló</Badge>
+              <Badge variant="destructive">Reintento falló</Badge>
               {result.message && (
                 <span className="text-xs text-muted-foreground">{result.message}</span>
               )}

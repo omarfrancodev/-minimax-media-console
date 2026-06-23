@@ -70,7 +70,7 @@ export async function UsageCard() {
       <CardContent className="flex flex-col gap-3">
         {status.status === "ok" && (
           <>
-            <Badge tone="success">Snapshot capturado</Badge>
+            <Badge variant="success">Snapshot capturado</Badge>
             <p className="text-xs text-muted-foreground">{formatDate(status.capturedAt)}</p>
             <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-[11px] leading-snug">
               {JSON.stringify(status.data, null, 2)}
@@ -79,13 +79,13 @@ export async function UsageCard() {
         )}
         {status.status === "error" && (
           <>
-            <Badge tone="warning">Sin snapshot</Badge>
+            <Badge variant="warning">Sin snapshot</Badge>
             <p className="text-xs text-muted-foreground">{status.message}</p>
           </>
         )}
         {status.status === "missing" && (
           <>
-            <Badge tone="warning">Sin API key</Badge>
+            <Badge variant="warning">Sin API key</Badge>
             <p className="text-xs text-muted-foreground">{status.message}</p>
           </>
         )}

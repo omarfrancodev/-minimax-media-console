@@ -20,12 +20,12 @@ function normalizeMode(mode: FeatureConfig["enabled"]): string {
 
 function modeLabel(mode: FeatureConfig["enabled"]): {
   text: string;
-  tone: "success" | "muted" | "warning";
+  variant: "success" | "muted" | "warning";
 } {
   const v = normalizeMode(mode);
-  if (v === "true") return { text: "Disponible", tone: "success" };
-  if (v === "probe_required") return { text: "Requiere probe", tone: "warning" };
-  return { text: "Deshabilitado", tone: "muted" };
+  if (v === "true") return { text: "Disponible", variant: "success" };
+  if (v === "probe_required") return { text: "Requiere probe", variant: "warning" };
+  return { text: "Deshabilitado", variant: "muted" };
 }
 
 export function FeaturesCard() {
@@ -48,7 +48,7 @@ export function FeaturesCard() {
                 className="flex items-center justify-between rounded-md border border-border p-2 text-sm"
               >
                 <span>{LABELS[key] ?? key}</span>
-                <Badge tone={m.tone}>{m.text}</Badge>
+                <Badge variant={m.variant}>{m.text}</Badge>
               </li>
             );
           })}

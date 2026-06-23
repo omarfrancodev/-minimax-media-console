@@ -24,7 +24,7 @@ export async function RecentErrors() {
             {items.map((g) => (
               <li key={g.id} className="rounded-md border border-border p-2">
                 <div className="flex items-center gap-2 text-xs">
-                  <Badge tone="danger">{g.errorCode ?? "error"}</Badge>
+                  <Badge variant="destructive">{g.errorCode ?? "error"}</Badge>
                   <span className="font-mono text-muted-foreground">
                     {g.modality} · {g.model}
                   </span>

@@ -26,7 +26,7 @@ export async function RecentGenerations() {
               <li key={g.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <Badge tone="muted">{g.modality}</Badge>
+                    <Badge variant="muted">{g.modality}</Badge>
                     <span className="font-mono text-xs text-muted-foreground">{g.model}</span>
                     <StatusBadge status={g.status} />
                   </div>
@@ -48,13 +48,13 @@ export async function RecentGenerations() {
 }
 
 function StatusBadge({ status }: Readonly<{ status: string }>) {
-  const tone = statusTone(status);
-  return <Badge tone={tone}>{status}</Badge>;
+  const variant = statusVariant(status);
+  return <Badge variant={variant}>{status}</Badge>;
 }
 
-function statusTone(status: string): "success" | "danger" | "info" | "muted" {
+function statusVariant(status: string): "success" | "destructive" | "info" | "muted" {
   if (status === "completed") return "success";
-  if (status === "failed") return "danger";
+  if (status === "failed") return "destructive";
   if (status === "running") return "info";
   return "muted";
 }
