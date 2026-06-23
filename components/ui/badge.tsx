@@ -1,30 +1,34 @@
 import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-type BadgeTone = "default" | "muted" | "success" | "warning" | "danger" | "info";
+const badgeVariants = cva(
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  {
+    variants: {
+      variant: {
+        default: "border-transparent bg-primary text-primary-foreground shadow",
+        secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        success: "border-transparent bg-success text-success-foreground",
+        warning: "border-transparent bg-warning text-warning-foreground",
+        destructive: "border-transparent bg-destructive text-destructive-foreground shadow",
+        info: "border-transparent bg-info text-info-foreground",
+        outline: "text-foreground",
+        muted: "border-transparent bg-muted text-muted-foreground",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
 
-const tones: Record<BadgeTone, string> = {
-  default: "bg-primary/10 text-primary",
-  muted: "bg-muted text-muted-foreground",
-  success: "bg-emerald-100 text-emerald-700",
-  warning: "bg-amber-100 text-amber-800",
-  danger: "bg-red-100 text-red-700",
-  info: "bg-sky-100 text-sky-700",
-};
+export interface BadgeProps
+  extends React.HTMLAttributes<HTMLSpanElement>,
+    VariantProps<typeof badgeVariants> {}
 
-export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  tone?: BadgeTone;
+export function Badge({ className, variant, ...props }: Readonly<BadgeProps>) {
+  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
 
-export function Badge({ className, tone = "default", ...props }: Readonly<BadgeProps>) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
-        tones[tone],
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+export { badgeVariants };
