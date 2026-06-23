@@ -1,24 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import "./globals.css";
-import { cn } from "@/lib/utils";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SWRProvider } from "@/components/providers/swr-provider";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AppSidebar, MobileNav } from "@/components/layout/app-sidebar";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { Bell, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: "MiniMax Media Console",
   description: "Consola local para explorar y operar capacidades multimedia de MiniMax.",
 };
-
-const NAV: Array<{ href: string; label: string }> = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/prompts", label: "Prompts" },
-  { href: "/image", label: "Imagen" },
-  { href: "/speech", label: "Speech" },
-  { href: "/music", label: "Música" },
-  { href: "/video", label: "Video" },
-  { href: "/files", label: "Archivos" },
-  { href: "/settings", label: "Settings" },
-];
 
 export default function RootLayout({
   children,
@@ -26,44 +20,45 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="h-full">
+    <html lang="es" className="h-full" suppressHydrationWarning>
       <body className="min-h-full bg-background text-foreground">
-        <SWRProvider>
-          <div className="flex min-h-screen flex-col">
-            <header className="border-b border-border bg-background">
-              <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-4">
-                <div className="flex items-center gap-6">
-                  <Link href="/dashboard" className="text-lg font-semibold">
-                    MiniMax Media Console
-                  </Link>
-                  <nav className="hidden gap-1 md:flex">
-                    {NAV.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                          "rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-                        )}
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </nav>
+        <ThemeProvider>
+          <SWRProvider>
+            <TooltipProvider delayDuration={150}>
+              <div className="flex min-h-screen">
+                <AppSidebar />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:px-6">
+                    <div className="flex flex-1 items-center gap-2">
+                      <div className="relative w-full max-w-sm">
+                        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          type="search"
+                          placeholder="Buscar prompts, generaciones…"
+                          className="pl-8"
+                          aria-label="Buscar"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="icon" aria-label="Notificaciones">
+                        <Bell className="h-4 w-4" />
+                      </Button>
+                      <ThemeToggle />
+                    </div>
+                  </header>
+
+                  <main className="flex-1 pb-20 md:pb-6">
+                    <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 md:py-8">
+                      {children}
+                    </div>
+                  </main>
                 </div>
-                <div className="text-xs text-muted-foreground">v0.1 · local</div>
+                <MobileNav />
               </div>
-            </header>
-            <main className="flex-1">
-              <div className="mx-auto w-full max-w-7xl px-6 py-6">{children}</div>
-            </main>
-            <footer className="border-t border-border">
-              <div className="mx-auto w-full max-w-7xl px-6 py-4 text-xs text-muted-foreground">
-                La API key nunca sale del servidor. Las salidas multimedia se guardan en{" "}
-                <code className="font-mono">./storage</code>.
-              </div>
-            </footer>
-          </div>
-        </SWRProvider>
+            </TooltipProvider>
+          </SWRProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
