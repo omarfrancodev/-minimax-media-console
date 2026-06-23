@@ -1,9 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Mic,
+  Volume2,
+  Loader2,
+  AlertCircle,
+  FileAudio,
+  Sparkles,
+  Activity,
+} from "lucide-react";
 import { MINIMAX_MODELS } from "@/lib/minimax/models";
 
 interface SpeechResponse {
@@ -66,67 +88,70 @@ export default function SpeechPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Speech / TTS</h1>
+    <div className="space-y-6 animate-fade-in">
+      <header className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <Mic className="h-6 w-6 text-primary" />
+          <h1 className="text-3xl font-bold tracking-tight">Speech / TTS</h1>
+        </div>
         <p className="text-sm text-muted-foreground">
           Síntesis de voz corta. Audio se guarda en{" "}
-          <code className="font-mono">./storage/audio</code>.
+          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">./storage/audio</code>.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <Separator />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Input</CardTitle>
             <CardDescription>Texto + voz + parámetros</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <label className="block text-xs">
-              <span className="mb-1 block text-muted-foreground">Texto</span>
-              <textarea
-                className="w-full rounded-md border border-border bg-background p-2 text-sm"
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="text">
+                <FileAudio className="mr-1.5 inline h-3.5 w-3.5" />
+                Texto a sintetizar
+              </Label>
+              <Textarea
+                id="text"
                 rows={5}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Texto a sintetizar…"
               />
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="text-xs">
-                <span className="mb-1 block text-muted-foreground">Modelo</span>
-                <select
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                >
+              <p className="text-xs text-muted-foreground">{text.length} caracteres</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="model">Modelo</Label>
+                <Select id="model" value={model} onChange={(e) => setModel(e.target.value)}>
                   {MINIMAX_MODELS.speech.map((m) => (
                     <option key={m} value={m}>
                       {m}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="text-xs">
-                <span className="mb-1 block text-muted-foreground">Voz</span>
-                <select
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-                  value={voiceId}
-                  onChange={(e) => setVoiceId(e.target.value)}
-                >
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="voice">Voz</Label>
+                <Select id="voice" value={voiceId} onChange={(e) => setVoiceId(e.target.value)}>
                   {DEFAULT_VOICES.map((v) => (
                     <option key={v} value={v}>
                       {v}
                     </option>
                   ))}
-                </select>
-              </label>
+                </Select>
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="text-xs">
-                <span className="mb-1 block text-muted-foreground">Formato</span>
-                <select
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="format">Formato</Label>
+                <Select
+                  id="format"
                   value={format}
                   onChange={(e) => setFormat(e.target.value as typeof format)}
                 >
@@ -134,25 +159,41 @@ export default function SpeechPage() {
                   <option value="wav">wav</option>
                   <option value="pcm">pcm</option>
                   <option value="flac">flac</option>
-                </select>
-              </label>
-              <label className="text-xs">
-                <span className="mb-1 block text-muted-foreground">Speed (0.5–2)</span>
-                <input
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="speed">
+                  <Activity className="mr-1.5 inline h-3.5 w-3.5" />
+                  Velocidad
+                </Label>
+                <Input
+                  id="speed"
                   type="number"
                   step="0.1"
                   min={0.5}
                   max={2}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
                   value={speed}
                   onChange={(e) =>
                     setSpeed(Math.max(0.5, Math.min(2, Number(e.target.value) || 1)))
                   }
                 />
-              </label>
+              </div>
             </div>
-            <Button onClick={handleGenerate} disabled={loading || !text.trim()}>
-              {loading ? "Generando…" : "Generar audio"}
+
+            <Separator />
+
+            <Button onClick={handleGenerate} disabled={loading || !text.trim()} className="w-full">
+              {loading ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Generando…
+                </>
+              ) : (
+                <>
+                  <Volume2 />
+                  Generar audio
+                </>
+              )}
             </Button>
           </CardContent>
         </Card>
@@ -162,33 +203,60 @@ export default function SpeechPage() {
             <CardTitle>Output</CardTitle>
             <CardDescription>Audio + metadatos</CardDescription>
           </CardHeader>
-          <CardContent>
-            {!response && <p className="text-sm text-muted-foreground">Sin resultados aún.</p>}
-            {response && !response.ok && (
-              <div className="space-y-2">
-                <Badge tone="danger">Error</Badge>
-                <p className="text-sm">{response.error?.message}</p>
+          <CardContent className="space-y-4">
+            {!response && !loading && (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border py-12 text-center">
+                <div className="rounded-full bg-muted p-3">
+                  <Mic className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Sin audio generado</p>
+                  <p className="text-xs text-muted-foreground">
+                    Escribe texto y genera tu primer audio.
+                  </p>
+                </div>
               </div>
             )}
-            {response?.ok && response.audio && (
+
+            {loading && (
               <div className="space-y-3">
-                <Badge tone="success">
-                  {response.audio.format.toUpperCase()} ·{" "}
-                  {Math.round(response.audio.sizeBytes / 1024)} KB
-                </Badge>
-                <p className="text-xs text-muted-foreground">
-                  Caracteres: {response.audio.characters ?? "—"}
-                </p>
-                <p className="font-mono text-xs text-muted-foreground">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-12 w-full rounded-md" />
+              </div>
+            )}
+
+            {!loading && response && !response.ok && (
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertTitle>Error en TTS</AlertTitle>
+                <AlertDescription>{response.error?.message}</AlertDescription>
+              </Alert>
+            )}
+
+            {!loading && response?.ok && response.audio && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="success">
+                    <Sparkles className="mr-1 h-3 w-3" />
+                    {response.audio.format.toUpperCase()}
+                  </Badge>
+                  <Badge variant="outline">
+                    {Math.round(response.audio.sizeBytes / 1024)} KB
+                  </Badge>
+                  <Badge variant="muted">{response.audio.characters ?? "—"} caracteres</Badge>
+                </div>
+                <p className="break-all font-mono text-xs text-muted-foreground">
                   {response.audio.localPath}
                 </p>
-                <audio
-                  controls
-                  className="w-full"
-                  src={`/api/minimax/files/content?path=${encodeURIComponent(response.audio.localPath)}`}
-                >
-                  <track kind="captions" />
-                </audio>
+                <div className="rounded-md border border-border bg-muted/40 p-3">
+                  <audio
+                    controls
+                    className="w-full"
+                    src={`/api/minimax/files/content?path=${encodeURIComponent(response.audio.localPath)}`}
+                  >
+                    <track kind="captions" />
+                  </audio>
+                </div>
               </div>
             )}
           </CardContent>

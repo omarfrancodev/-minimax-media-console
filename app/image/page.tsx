@@ -1,9 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Image as ImageIcon,
+  Sparkles,
+  Wand2,
+  Loader2,
+  Download,
+  AlertCircle,
+} from "lucide-react";
 import { IMAGE_ASPECT_RATIOS, MINIMAX_MODELS } from "@/lib/minimax/models";
 
 interface GenerateResponse {
@@ -56,90 +77,110 @@ export default function ImagePage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Generación de imágenes</h1>
+    <div className="space-y-6 animate-fade-in">
+      <header className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <ImageIcon className="h-6 w-6 text-primary" />
+          <h1 className="text-3xl font-bold tracking-tight">Generación de imágenes</h1>
+        </div>
         <p className="text-sm text-muted-foreground">
-          Modelo <span className="font-mono">{MINIMAX_MODELS.image[0]}</span> con prompt refinado
-          opcional.
+          Modelo <span className="font-mono text-xs">{MINIMAX_MODELS.image[0]}</span> con prompt
+          refinado opcional.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <Separator />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Input</CardTitle>
-            <CardDescription>Prompt + parámetros</CardDescription>
+            <CardDescription>Prompt + parámetros de generación</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <label className="block text-xs">
-              <span className="mb-1 block text-muted-foreground">Prompt</span>
-              <textarea
-                className="w-full rounded-md border border-border bg-background p-2 text-sm"
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="prompt">
+                <Wand2 className="mr-1.5 inline h-3.5 w-3.5" />
+                Prompt
+              </Label>
+              <Textarea
+                id="prompt"
                 rows={4}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="Una ciudad futurista al atardecer…"
               />
-            </label>
-            <label className="block text-xs">
-              <span className="mb-1 block text-muted-foreground">
-                Prompt refinado (opcional, sobrescribe al prompt crudo)
-              </span>
-              <textarea
-                className="w-full rounded-md border border-border bg-background p-2 text-sm"
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="refined">
+                <Sparkles className="mr-1.5 inline h-3.5 w-3.5" />
+                Prompt refinado
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                  (opcional, sobrescribe al prompt crudo)
+                </span>
+              </Label>
+              <Textarea
+                id="refined"
                 rows={3}
                 value={refined}
                 onChange={(e) => setRefined(e.target.value)}
                 placeholder="Pega aquí el JSON del refiner…"
               />
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              <label className="text-xs">
-                <span className="mb-1 block text-muted-foreground">Modelo</span>
-                <select
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                >
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="model">Modelo</Label>
+                <Select id="model" value={model} onChange={(e) => setModel(e.target.value)}>
                   {MINIMAX_MODELS.image.map((m) => (
                     <option key={m} value={m}>
                       {m}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="text-xs">
-                <span className="mb-1 block text-muted-foreground">Aspect ratio</span>
-                <select
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-                  value={aspect}
-                  onChange={(e) => setAspect(e.target.value)}
-                >
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="aspect">Aspect ratio</Label>
+                <Select id="aspect" value={aspect} onChange={(e) => setAspect(e.target.value)}>
                   {IMAGE_ASPECT_RATIOS.map((a) => (
                     <option key={a} value={a}>
                       {a}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="text-xs">
-                <span className="mb-1 block text-muted-foreground">N</span>
-                <input
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="n">N</Label>
+                <Input
+                  id="n"
                   type="number"
                   min={1}
                   max={4}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
                   value={n}
                   onChange={(e) => setN(Math.max(1, Math.min(4, Number(e.target.value) || 1)))}
                 />
-              </label>
+              </div>
             </div>
+
+            <Separator />
+
             <Button
               onClick={handleGenerate}
               disabled={loading || (!prompt.trim() && !refined.trim())}
+              className="w-full"
             >
-              {loading ? "Generando…" : "Generar imagen"}
+              {loading ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Generando…
+                </>
+              ) : (
+                <>
+                  <Sparkles />
+                  Generar imagen
+                </>
+              )}
             </Button>
           </CardContent>
         </Card>
@@ -150,34 +191,83 @@ export default function ImagePage() {
             <CardDescription>Resultado e historial local</CardDescription>
           </CardHeader>
           <CardContent>
-            {!response && <p className="text-sm text-muted-foreground">Sin resultados aún.</p>}
-            {response && !response.ok && (
-              <div className="space-y-2">
-                <Badge tone="danger">Error</Badge>
-                <p className="text-sm">{response.error?.message}</p>
+            {loading && (
+              <div className="space-y-3">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="aspect-square w-full rounded-md" />
               </div>
             )}
-            {response?.ok && (
-              <div className="space-y-3">
-                <Badge tone="success">Generada · {response.storedPath ?? "sin storage"}</Badge>
-                {response.outputs?.map((o, idx) => (
-                  <div
-                    key={`${o.url ?? "out"}-${idx}`}
-                    className="overflow-hidden rounded-md border border-border"
-                  >
-                    {o.url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={o.url} alt={`output-${idx}`} className="h-auto w-full" />
-                    ) : (
-                      <div className="p-4 text-xs text-muted-foreground">Sin URL pública</div>
-                    )}
-                  </div>
-                ))}
-                {Boolean(response.storedSize) && (
+
+            {!loading && !response && (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border py-12 text-center">
+                <div className="rounded-full bg-muted p-3">
+                  <ImageIcon className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Sin resultados aún</p>
                   <p className="text-xs text-muted-foreground">
-                    Guardado: {Math.round((response.storedSize ?? 0) / 1024)} KB
+                    Escribe un prompt y genera tu primera imagen.
                   </p>
-                )}
+                </div>
+              </div>
+            )}
+
+            {!loading && response && !response.ok && (
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertTitle>Error en la generación</AlertTitle>
+                <AlertDescription>{response.error?.message}</AlertDescription>
+              </Alert>
+            )}
+
+            {!loading && response?.ok && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="success">
+                    <Sparkles className="mr-1 h-3 w-3" /> Generada
+                  </Badge>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {response.storedPath ?? "sin storage"}
+                  </span>
+                  {Boolean(response.storedSize) && (
+                    <Badge variant="outline">
+                      {Math.round((response.storedSize ?? 0) / 1024)} KB
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {response.outputs?.map((o, idx) => (
+                    <div
+                      key={`${o.url ?? "out"}-${idx}`}
+                      className="group relative overflow-hidden rounded-md border border-border"
+                    >
+                      {o.url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={o.url}
+                          alt={`output-${idx}`}
+                          className="h-auto w-full transition-transform group-hover:scale-[1.02]"
+                        />
+                      ) : (
+                        <div className="flex aspect-square items-center justify-center text-xs text-muted-foreground">
+                          Sin URL pública
+                        </div>
+                      )}
+                      {o.url && (
+                        <a
+                          href={o.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="absolute right-2 top-2 rounded-md bg-background/90 p-1.5 opacity-0 backdrop-blur transition-opacity group-hover:opacity-100"
+                          aria-label="Descargar imagen"
+                        >
+                          <Download className="h-4 w-4" />
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </CardContent>

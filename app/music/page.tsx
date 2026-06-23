@@ -1,9 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Music,
+  Disc3,
+  Loader2,
+  AlertCircle,
+  Sparkles,
+  FileMusic,
+  Mic2,
+} from "lucide-react";
 import { MINIMAX_MODELS } from "@/lib/minimax/models";
 
 interface MusicResponse {
@@ -21,21 +42,46 @@ function MusicOutput({ audio }: Readonly<{ audio: NonNullable<MusicResponse["aud
   if (audio.localPath) {
     return (
       <div className="space-y-3">
-        <Badge tone="success">Guardado: {audio.localPath}</Badge>
-        <audio
-          controls
-          className="w-full"
-          src={`/api/minimax/files/content?path=${encodeURIComponent(audio.localPath)}`}
-        >
-          <track kind="captions" />
-        </audio>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="success">
+            <Sparkles className="mr-1 h-3 w-3" />
+            Guardado
+          </Badge>
+          <span className="break-all font-mono text-xs text-muted-foreground">
+            {audio.localPath}
+          </span>
+        </div>
+        <div className="rounded-md border border-border bg-muted/40 p-3">
+          <audio
+            controls
+            className="w-full"
+            src={`/api/minimax/files/content?path=${encodeURIComponent(audio.localPath)}`}
+          >
+            <track kind="captions" />
+          </audio>
+        </div>
       </div>
     );
   }
   if (audio.remoteUrl) {
-    return <Badge tone="info">URL remota: {audio.remoteUrl}</Badge>;
+    return (
+      <Alert variant="info">
+        <FileMusic />
+        <AlertTitle>Audio remoto</AlertTitle>
+        <AlertDescription className="break-all font-mono text-xs">
+          {audio.remoteUrl}
+        </AlertDescription>
+      </Alert>
+    );
   }
-  return <Badge tone="muted">Sin audio</Badge>;
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border py-8 text-center">
+      <div className="rounded-full bg-muted p-3">
+        <Music className="h-6 w-6 text-muted-foreground" />
+      </div>
+      <p className="text-sm text-muted-foreground">Sin audio devuelto</p>
+    </div>
+  );
 }
 
 export default function MusicPage() {
@@ -72,58 +118,85 @@ export default function MusicPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Generación musical</h1>
+    <div className="space-y-6 animate-fade-in">
+      <header className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <Music className="h-6 w-6 text-primary" />
+          <h1 className="text-3xl font-bold tracking-tight">Generación musical</h1>
+        </div>
         <p className="text-sm text-muted-foreground">
           Prompt + lyrics opcionales. Modelo{" "}
-          <span className="font-mono">{MINIMAX_MODELS.music[0]}</span>.
+          <span className="font-mono text-xs">{MINIMAX_MODELS.music[0]}</span>.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <Separator />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Input</CardTitle>
             <CardDescription>Prompt + lyrics opcionales</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <label className="block text-xs">
-              <span className="mb-1 block text-muted-foreground">Prompt musical</span>
-              <textarea
-                className="w-full rounded-md border border-border bg-background p-2 text-sm"
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="prompt">
+                <Disc3 className="mr-1.5 inline h-3.5 w-3.5" />
+                Prompt musical
+              </Label>
+              <Textarea
+                id="prompt"
                 rows={3}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="indie folk melancólico, acústico, vocal masculina"
               />
-            </label>
-            <label className="block text-xs">
-              <span className="mb-1 block text-muted-foreground">Lyrics (opcional)</span>
-              <textarea
-                className="w-full rounded-md border border-border bg-background p-2 text-sm"
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="lyrics">
+                <Mic2 className="mr-1.5 inline h-3.5 w-3.5" />
+                Lyrics
+                <span className="ml-1 text-xs font-normal text-muted-foreground">(opcional)</span>
+              </Label>
+              <Textarea
+                id="lyrics"
                 rows={5}
                 value={lyrics}
                 onChange={(e) => setLyrics(e.target.value)}
                 placeholder="Deja vacío para instrumental"
               />
-            </label>
-            <label className="block text-xs">
-              <span className="mb-1 block text-muted-foreground">Modelo</span>
-              <select
-                className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-              >
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="model">Modelo</Label>
+              <Select id="model" value={model} onChange={(e) => setModel(e.target.value)}>
                 {MINIMAX_MODELS.music.map((m) => (
                   <option key={m} value={m}>
                     {m}
                   </option>
                 ))}
-              </select>
-            </label>
-            <Button onClick={handleGenerate} disabled={loading || !prompt.trim()}>
-              {loading ? "Generando…" : "Generar música"}
+              </Select>
+            </div>
+
+            <Separator />
+
+            <Button
+              onClick={handleGenerate}
+              disabled={loading || !prompt.trim()}
+              className="w-full"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Generando…
+                </>
+              ) : (
+                <>
+                  <Sparkles />
+                  Generar música
+                </>
+              )}
             </Button>
           </CardContent>
         </Card>
@@ -133,15 +206,37 @@ export default function MusicPage() {
             <CardTitle>Output</CardTitle>
             <CardDescription>Audio generado</CardDescription>
           </CardHeader>
-          <CardContent>
-            {!response && <p className="text-sm text-muted-foreground">Sin resultados aún.</p>}
-            {response && !response.ok && (
-              <div className="space-y-2">
-                <Badge tone="danger">Error</Badge>
-                <p className="text-sm">{response.error?.message}</p>
+          <CardContent className="space-y-4">
+            {loading && (
+              <div className="space-y-3">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-12 w-full rounded-md" />
               </div>
             )}
-            {response?.ok && response.audio && <MusicOutput audio={response.audio} />}
+
+            {!loading && !response && (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border py-12 text-center">
+                <div className="rounded-full bg-muted p-3">
+                  <Music className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Sin música generada</p>
+                  <p className="text-xs text-muted-foreground">
+                    Define el estilo musical y genera tu primera pista.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {!loading && response && !response.ok && (
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertTitle>Error en la generación</AlertTitle>
+                <AlertDescription>{response.error?.message}</AlertDescription>
+              </Alert>
+            )}
+
+            {!loading && response?.ok && response.audio && <MusicOutput audio={response.audio} />}
           </CardContent>
         </Card>
       </div>
