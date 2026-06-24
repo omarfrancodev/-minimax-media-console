@@ -5,6 +5,7 @@ import { canExecuteFeature, getDefaultCapabilities } from "@/lib/minimax/capabil
 import { prisma } from "@/lib/db";
 import { createGeneration } from "@/lib/usage/tracker";
 import { hasApiKey } from "@/lib/env";
+import { resolvePrompt } from "@/lib/prompts/extract-refined";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -85,6 +86,11 @@ export async function POST(req: Request) {
     );
   }
 
+  const finalPrompt = resolvePrompt({
+    prompt: parsed.data.prompt,
+    refinedPrompt: parsed.data.refinedPrompt,
+  });
+
   const generation = await createGeneration({
     modality: "video",
     model: parsed.data.model,
@@ -92,7 +98,7 @@ export async function POST(req: Request) {
     status: "running",
     title: parsed.data.prompt.slice(0, 80),
     inputSummary: parsed.data.prompt.slice(0, 200),
-    prompt: parsed.data.refinedPrompt ?? parsed.data.prompt,
+    prompt: finalPrompt,
     refinedPrompt: parsed.data.refinedPrompt,
     params: {
       duration: parsed.data.duration,
@@ -101,7 +107,7 @@ export async function POST(req: Request) {
   });
 
   const result = await createVideoTask({
-    prompt: parsed.data.refinedPrompt ?? parsed.data.prompt,
+    prompt: finalPrompt,
     model: parsed.data.model,
     duration: parsed.data.duration,
     resolution: parsed.data.resolution,

@@ -6,6 +6,7 @@ import { downloadRemoteToStorage } from "@/lib/storage/download";
 import { writeBinary } from "@/lib/storage/local-files";
 import { hasApiKey } from "@/lib/env";
 import { buildErrorFromPartial } from "@/lib/minimax/error-normalize";
+import { resolvePrompt } from "@/lib/prompts/extract-refined";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,6 +51,11 @@ export async function POST(req: Request) {
     );
   }
 
+  const finalPrompt = resolvePrompt({
+    prompt: parsed.data.prompt,
+    refinedPrompt: parsed.data.refinedPrompt,
+  });
+
   const generation = await createGeneration({
     modality: "music",
     model: parsed.data.model,
@@ -57,13 +63,13 @@ export async function POST(req: Request) {
     status: "running",
     title: parsed.data.prompt.slice(0, 80),
     inputSummary: parsed.data.prompt.slice(0, 200),
-    prompt: parsed.data.refinedPrompt ?? parsed.data.prompt,
+    prompt: finalPrompt,
     refinedPrompt: parsed.data.refinedPrompt,
     params: { hasLyrics: Boolean(parsed.data.lyrics) },
   });
 
   const result = await generateMusic({
-    prompt: parsed.data.refinedPrompt ?? parsed.data.prompt,
+    prompt: finalPrompt,
     lyrics: parsed.data.lyrics,
     model: parsed.data.model,
   });
