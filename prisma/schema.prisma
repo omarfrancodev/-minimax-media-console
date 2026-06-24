@@ -1,0 +1,102 @@
+// Prisma schema para MiniMax Media Console
+// Stack: SQLite local + Prisma ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Generation {
+  id                String   @id @default(cuid())
+  modality          String
+  model             String
+  endpoint          String
+  status            String
+  title             String?
+  inputSummary      String?
+  prompt            String?
+  refinedPrompt     String?
+  paramsJson        String?
+  requestHash       String?
+  externalTaskId    String?
+  externalFileId    String?
+  outputPath        String?
+  outputUrl         String?
+  outputMimeType    String?
+  estimatedCostUsd  Float?
+  usageJson         String?
+  errorCode         String?
+  errorMessage      String?
+  rawRequestJson    String?
+  rawResponseJson   String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  completedAt       DateTime?
+
+  @@index([modality, status])
+  @@index([createdAt])
+}
+
+model UsageSnapshot {
+  id              String   @id @default(cuid())
+  source          String
+  rawResponseJson String
+  capturedAt      DateTime @default(now())
+
+  @@index([capturedAt])
+}
+
+model CapabilityCheck {
+  id              String   @id @default(cuid())
+  feature         String
+  modality        String
+  model           String?
+  endpoint        String
+  status          String
+  errorCode       String?
+  errorMessage    String?
+  rawResponseJson String?
+  checkedAt       DateTime @default(now())
+
+  @@index([feature, checkedAt])
+}
+
+model FeatureFlag {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  enabled   Boolean
+  mode      String?
+  notes     String?
+  updatedAt DateTime @updatedAt
+}
+
+model LocalFile {
+  id             String   @id @default(cuid())
+  purpose        String
+  originalName   String?
+  mimeType       String?
+  sizeBytes      Int?
+  localPath      String
+  externalFileId String?
+  source         String
+  createdAt      DateTime @default(now())
+
+  @@index([purpose, createdAt])
+}
+
+model PromptTemplate {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  modality    String
+  name        String
+  description String?
+  template    String
+  version     Int      @default(1)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
