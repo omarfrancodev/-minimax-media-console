@@ -1,13 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { useMemo, useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -24,8 +18,11 @@ import {
   Loader2,
   Download,
   AlertCircle,
+  FileJson,
 } from "lucide-react";
 import { IMAGE_ASPECT_RATIOS, MINIMAX_MODELS } from "@/lib/minimax/models";
+import { IMAGE_PROMPT_MAX_CHARS } from "@/lib/minimax/image";
+import { extractRefinedPrompt } from "@/lib/prompts/extract-refined";
 
 interface GenerateResponse {
   ok: boolean;
@@ -44,6 +41,8 @@ export default function ImagePage() {
   const [n, setN] = useState(1);
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState<GenerateResponse | null>(null);
+
+  const refinedExtracted = useMemo(() => extractRefinedPrompt(refined), [refined]);
 
   async function handleGenerate() {
     const finalPrompt = refined.trim() || prompt.trim();
@@ -127,6 +126,13 @@ export default function ImagePage() {
                 onChange={(e) => setRefined(e.target.value)}
                 placeholder="Pega aquí el JSON del refiner…"
               />
+              {refined.trim() && (
+                <RefinedPreview
+                  wasStructured={refinedExtracted.wasStructured}
+                  optimizedPrompt={refinedExtracted.optimizedPrompt}
+                  negativePrompt={refinedExtracted.negativePrompt}
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-3 gap-3">
@@ -273,6 +279,60 @@ export default function ImagePage() {
           </CardContent>
         </Card>
       </div>
+    </div>
+  );
+}
+
+interface RefinedPreviewProps {
+  wasStructured: boolean;
+  optimizedPrompt: string;
+  negativePrompt?: string;
+}
+
+/**
+ * Muestra, debajo del textarea de "Prompt refinado", qué texto se va a enviar
+ * realmente al provider. Es una pista visual para evitar el bug clásico de
+ * pegar el JSON completo y superar el límite de 1500 chars del provider.
+ */
+function RefinedPreview({
+  wasStructured,
+  optimizedPrompt,
+  negativePrompt,
+}: Readonly<RefinedPreviewProps>) {
+  const length = optimizedPrompt.length;
+  const overLimit = length >= IMAGE_PROMPT_MAX_CHARS;
+
+  return (
+    <div
+      className={`rounded-md border p-2.5 text-xs ${
+        overLimit ? "border-destructive/40 bg-destructive/5" : "border-border bg-muted/40"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
+          <FileJson className="h-3.5 w-3.5" />
+          {wasStructured ? "JSON del refiner detectado" : "Texto libre (no se detectó JSON)"}
+        </span>
+        <Badge variant={overLimit ? "destructive" : "outline"}>
+          {length} / {IMAGE_PROMPT_MAX_CHARS} chars
+        </Badge>
+      </div>
+
+      <p className="mt-1.5 line-clamp-3 font-mono text-[11px] leading-relaxed text-foreground/80">
+        {optimizedPrompt || <span className="italic text-muted-foreground">(vacío)</span>}
+      </p>
+
+      {negativePrompt && (
+        <p className="mt-1.5 line-clamp-2 text-[11px] text-muted-foreground">
+          <span className="font-semibold">negativo:</span> {negativePrompt}
+        </p>
+      )}
+
+      {overLimit && (
+        <p className="mt-1.5 text-[11px] text-destructive">
+          El provider de imagen rechaza prompts de {IMAGE_PROMPT_MAX_CHARS}+ caracteres.
+        </p>
+      )}
     </div>
   );
 }

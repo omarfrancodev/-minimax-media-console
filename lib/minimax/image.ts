@@ -6,6 +6,14 @@ import { MINIMAX_ENDPOINTS } from "@/lib/minimax/endpoints";
  * Llama /v1/image_generation.
  */
 
+/**
+ * Límite real del provider para el campo `prompt` (en caracteres).
+ * El schema Zod permite hasta 8000, pero el provider rechaza con
+ * `invalid params, prompt length must be less than 1500`.
+ * Lo exponemos para que la UI pueda avisar al usuario antes de enviar.
+ */
+export const IMAGE_PROMPT_MAX_CHARS = 1500;
+
 export interface ImageGenerateParams {
   prompt: string;
   model?: string;
