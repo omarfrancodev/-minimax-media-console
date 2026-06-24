@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -16,15 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Music,
-  Disc3,
-  Loader2,
-  AlertCircle,
-  Sparkles,
-  FileMusic,
-  Mic2,
-} from "lucide-react";
+import { Music, Disc3, Loader2, AlertCircle, Sparkles, FileMusic, Mic2 } from "lucide-react";
 import { MINIMAX_MODELS } from "@/lib/minimax/models";
 
 interface MusicResponse {

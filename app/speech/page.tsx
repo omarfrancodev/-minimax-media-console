@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -17,15 +11,7 @@ import { Select } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Mic,
-  Volume2,
-  Loader2,
-  AlertCircle,
-  FileAudio,
-  Sparkles,
-  Activity,
-} from "lucide-react";
+import { Mic, Volume2, Loader2, AlertCircle, FileAudio, Sparkles, Activity } from "lucide-react";
 import { MINIMAX_MODELS } from "@/lib/minimax/models";
 
 interface SpeechResponse {
@@ -240,9 +226,7 @@ export default function SpeechPage() {
                     <Sparkles className="mr-1 h-3 w-3" />
                     {response.audio.format.toUpperCase()}
                   </Badge>
-                  <Badge variant="outline">
-                    {Math.round(response.audio.sizeBytes / 1024)} KB
-                  </Badge>
+                  <Badge variant="outline">{Math.round(response.audio.sizeBytes / 1024)} KB</Badge>
                   <Badge variant="muted">{response.audio.characters ?? "—"} caracteres</Badge>
                 </div>
                 <p className="break-all font-mono text-xs text-muted-foreground">

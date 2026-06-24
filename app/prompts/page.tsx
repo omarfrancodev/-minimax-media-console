@@ -1,13 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -289,9 +283,7 @@ export default function PromptsPage() {
                   )}
                   {params && (
                     <div className="space-y-1">
-                      <span className="text-xs font-medium text-muted-foreground">
-                        Parameters
-                      </span>
+                      <span className="text-xs font-medium text-muted-foreground">Parameters</span>
                       <ul className="mt-1 grid grid-cols-1 gap-1 text-xs sm:grid-cols-2">
                         {Object.entries(params).map(([k, v]) => (
                           <li key={k} className="rounded-md bg-muted px-2 py-1.5">
