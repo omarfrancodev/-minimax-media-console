@@ -1,0 +1,12 @@
+.next
+node_modules
+storage
+prisma/migrations
+.next/types
+*.tsbuildinfo
+.env
+.env.local
+.env.example
+.vercel
+.DS_Store
+coverage
