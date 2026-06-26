@@ -1,40 +1,60 @@
-import { prisma } from "@/lib/db";
+"use client";
+
+import * as React from "react";
+import { FolderOpen } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { FolderOpen, FileAudio, FileImage, FileVideo, FileText } from "lucide-react";
-import { formatDate, formatCurrency } from "@/lib/utils";
+import { FilesBrowser } from "@/components/files/files-browser";
+import { ImageLightbox, type LightboxItem } from "@/components/media/image-lightbox";
+import { useFiles } from "@/hooks/use-files";
+import { useFilesViewStore } from "@/stores/use-files-view-store";
+import type { LocalFileRow } from "@/lib/storage/query-files";
 
-export const dynamic = "force-dynamic";
-
-function modalityIcon(modality: string) {
-  switch (modality) {
-    case "image":
-      return <FileImage className="h-3.5 w-3.5" />;
-    case "video":
-      return <FileVideo className="h-3.5 w-3.5" />;
-    case "speech":
-    case "music":
-      return <FileAudio className="h-3.5 w-3.5" />;
-    default:
-      return <FileText className="h-3.5 w-3.5" />;
-  }
+function fileToLightboxItem(item: LocalFileRow): LightboxItem | null {
+  if (!item.outputPath) return null;
+  if (item.modality !== "image") return null;
+  return {
+    id: item.id,
+    src: `/api/minimax/files/content?path=${encodeURIComponent(item.outputPath)}`,
+    alt: item.title ?? item.inputSummary ?? item.prompt ?? "imagen",
+    downloadName: item.outputPath.split("/").pop() ?? `${item.id}.png`,
+    meta: `${item.modality} · ${item.model}`,
+  };
 }
 
-export default async function FilesPage() {
-  const items = await prisma.generation.findMany({
-    where: { outputPath: { not: null } },
-    orderBy: { createdAt: "desc" },
-    take: 50,
+export default function FilesPage() {
+  const view = useFilesViewStore((s) => s.view);
+  const modality = useFilesViewStore((s) => s.modality);
+  const search = useFilesViewStore((s) => s.search);
+
+  // Debounce search para no saturar SWR
+  const [debouncedSearch, setDebouncedSearch] = React.useState(search);
+  React.useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const { items } = useFiles({
+    modality: modality === "all" ? undefined : modality,
+    search: debouncedSearch || undefined,
+    take: 100,
   });
+
+  const [lightboxOpen, setLightboxOpen] = React.useState(false);
+  const [lightboxItems, setLightboxItems] = React.useState<LightboxItem[]>([]);
+  const [lightboxIndex, setLightboxIndex] = React.useState(0);
+
+  function handleOpenItem(clicked: LocalFileRow) {
+    const lightbox = items
+      .filter((i) => i.modality === "image" && !!i.outputPath)
+      .map(fileToLightboxItem)
+      .filter((x): x is LightboxItem => x !== null);
+    if (lightbox.length === 0) return;
+    const idx = lightbox.findIndex((l) => l.id === clicked.id);
+    setLightboxItems(lightbox);
+    setLightboxIndex(idx >= 0 ? idx : 0);
+    setLightboxOpen(true);
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -54,71 +74,24 @@ export default async function FilesPage() {
       <Card>
         <CardHeader>
           <CardTitle>Outputs recientes</CardTitle>
-          <CardDescription>Últimos 50 archivos generados</CardDescription>
+          <CardDescription>
+            Vista híbrida: galería o tabla. Click en una imagen abre el visor fullscreen.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border py-12 text-center">
-              <div className="rounded-full bg-muted p-3">
-                <FolderOpen className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-sm font-medium">Sin archivos locales aún</p>
-                <p className="text-xs text-muted-foreground">
-                  Cuando generes tu primera imagen o audio, aparecerá aquí.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Modalidad</TableHead>
-                  <TableHead>Modelo</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Path</TableHead>
-                  <TableHead className="text-right">Fecha</TableHead>
-                  <TableHead className="text-right">Costo</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((g) => (
-                  <TableRow key={g.id}>
-                    <TableCell>
-                      <Badge variant="muted">
-                        <span className="mr-1">{modalityIcon(g.modality)}</span>
-                        {g.modality}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-mono text-xs">{g.model}</span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{g.outputMimeType ?? "—"}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="min-w-0">
-                        <p className="truncate font-mono text-xs">{g.outputPath}</p>
-                        {g.prompt && (
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {g.prompt}
-                          </p>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right text-xs text-muted-foreground">
-                      {formatDate(g.createdAt)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs">
-                      {formatCurrency(g.estimatedCostUsd)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <FilesBrowser externalItems={items} onOpenItem={handleOpenItem} />
         </CardContent>
       </Card>
+
+      <ImageLightbox
+        open={lightboxOpen}
+        onOpenChange={setLightboxOpen}
+        items={lightboxItems}
+        initialIndex={lightboxIndex}
+        onIndexChange={setLightboxIndex}
+      />
+      {/* Suppress unused-var lint for view (lo mantenemos para reactividad del store) */}
+      {view ? null : null}
     </div>
   );
 }
