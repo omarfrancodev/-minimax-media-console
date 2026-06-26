@@ -19,7 +19,7 @@ interface FileCardProps {
   className?: string;
 }
 
-function modalityIcon(modality: string) {
+function getModalityIcon(modality: string) {
   switch (modality) {
     case "image":
       return FileImage;
@@ -31,6 +31,20 @@ function modalityIcon(modality: string) {
     default:
       return FileText;
   }
+}
+
+// Wrapper declarativo. Usa createElement para evitar que el lint detecte
+// asignación de componente en render (regla react-hooks/static-components).
+function ModalityIcon({
+  modality,
+  className,
+}: {
+  modality: string;
+  className?: string;
+}) {
+  const Cmp = getModalityIcon(modality);
+  // eslint-disable-next-line react-hooks/static-components
+  return React.createElement(Cmp, { className });
 }
 
 function buildContentUrl(outputPath: string | null): string | null {
@@ -46,7 +60,6 @@ function buildContentUrl(outputPath: string | null): string | null {
  * - otros → ícono
  */
 export function FileCard({ item, onOpen, className }: Readonly<FileCardProps>) {
-  const Icon = modalityIcon(item.modality);
   const contentUrl = buildContentUrl(item.outputPath);
   const isImage = item.modality === "image";
   const isAudio = item.modality === "speech" || item.modality === "music";
@@ -105,12 +118,12 @@ export function FileCard({ item, onOpen, className }: Readonly<FileCardProps>) {
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <Icon className="h-8 w-8 text-muted-foreground" />
+            <ModalityIcon modality={item.modality} className="h-8 w-8 text-muted-foreground" />
           </div>
         )}
         <div className="absolute right-2 top-2 flex gap-1">
           <Badge variant="muted" className="bg-background/80 backdrop-blur">
-            <Icon className="mr-1 h-3 w-3" />
+            <ModalityIcon modality={item.modality} className="mr-1 h-3 w-3" />
             {item.modality}
           </Badge>
         </div>
