@@ -65,13 +65,23 @@ export async function POST(req: Request) {
     inputSummary: parsed.data.prompt.slice(0, 200),
     prompt: finalPrompt,
     refinedPrompt: parsed.data.refinedPrompt,
-    params: { hasLyrics: Boolean(parsed.data.lyrics) },
+    params: {
+      hasLyrics: Boolean(parsed.data.lyrics),
+      isInstrumental: parsed.data.isInstrumental,
+      referenceAudioFileId: parsed.data.referenceAudioFileId,
+      model: parsed.data.model,
+    },
   });
 
   const result = await generateMusic({
     prompt: finalPrompt,
     lyrics: parsed.data.lyrics,
     model: parsed.data.model,
+    referenceAudioFileId: parsed.data.referenceAudioFileId,
+    referenceAudioUrl: parsed.data.referenceAudioUrl,
+    isInstrumental: parsed.data.isInstrumental,
+    lyricsOptimizer: parsed.data.lyricsOptimizer,
+    audioSetting: parsed.data.audioSetting,
   });
 
   if (!result.ok) {

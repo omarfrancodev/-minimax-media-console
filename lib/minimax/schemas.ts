@@ -64,9 +64,28 @@ export const speechGenerateRequestSchema = z.object({
 
 export const musicGenerateRequestSchema = z.object({
   prompt: z.string().min(1).max(2000),
-  lyrics: z.string().max(3000).optional(),
-  model: z.string().min(1).default("music-2.6"),
+  lyrics: z.string().max(3500).optional(),
+  model: z
+    .enum(["music-2.6", "music-cover", "music-2.6-free", "music-cover-free"])
+    .default("music-2.6"),
   refinedPrompt: z.string().optional(),
+  referenceAudioFileId: z.number().int().optional(),
+  referenceAudioUrl: z.string().url().optional(),
+  isInstrumental: z.boolean().default(false),
+  lyricsOptimizer: z.boolean().default(false),
+  audioSetting: z
+    .object({
+      sampleRate: z.union([z.literal(16000), z.literal(24000), z.literal(32000), z.literal(44100)]).optional(),
+      bitrate: z.union([z.literal(32000), z.literal(64000), z.literal(128000), z.literal(256000)]).optional(),
+      format: z.enum(["mp3", "wav", "pcm"]).optional(),
+    })
+    .optional(),
+});
+
+export const lyricsGenerateRequestSchema = z.object({
+  prompt: z.string().min(1).max(2000),
+  model: z.string().min(1).default("MiniMax-M3"),
+  structure: z.array(z.string()).optional(),
 });
 
 export const videoProbeRequestSchema = z.object({
