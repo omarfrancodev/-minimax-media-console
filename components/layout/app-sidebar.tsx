@@ -15,6 +15,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { useCapabilities } from "@/hooks/use-capabilities";
 
 type NavItem = {
   href: string;
@@ -35,6 +37,10 @@ const NAV: ReadonlyArray<NavItem> = [
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { data } = useCapabilities();
+  const planLabel = data?.plan.label ?? "Sin configurar";
+  const video = data?.quotas.video;
+  const hasVideoQuota = video && video.dailyQuota > 0;
 
   return (
     <aside className="hidden w-60 shrink-0 border-r border-border bg-card md:flex md:flex-col">
@@ -80,9 +86,26 @@ export function AppSidebar() {
         })}
       </nav>
 
-      <div className="border-t border-border p-3">
+      <div className="border-t border-border p-3 space-y-2">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="text-muted-foreground">Plan</span>
+          <Badge variant={data?.plan.plan === "unknown" ? "muted" : "default"} className="text-[10px]">
+            {planLabel}
+          </Badge>
+        </div>
+        {hasVideoQuota && (
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-muted-foreground">Videos hoy</span>
+            <Badge
+              variant={video.remaining <= 0 ? "destructive" : "outline"}
+              className="text-[10px]"
+            >
+              {video.usedToday}/{video.dailyQuota}
+            </Badge>
+          </div>
+        )}
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          La API key nunca sale del servidor. Las salidas se guardan en{" "}
+          La API key nunca sale del servidor. Salidas en{" "}
           <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">./storage</code>.
         </p>
       </div>
