@@ -95,11 +95,61 @@ export const videoProbeRequestSchema = z.object({
   confirmConsumption: z.literal(true),
 });
 
-export const videoCreateRequestSchema = z.object({
-  prompt: z.string().min(1).max(4000),
-  model: z.string().min(1),
-  duration: z.union([z.literal(6), z.literal(10)]).default(6),
-  resolution: z.enum(["768P", "1080P"]).default("768P"),
+export const videoCreateRequestSchema = z
+  .object({
+    prompt: z.string().min(1).max(4000),
+    model: z.string().min(1),
+    duration: z.union([z.literal(6), z.literal(10)]).default(6),
+    resolution: z
+      .enum(["512P", "720P", "768P", "1080P"])
+      .default("768P"),
+    confirmConsumption: z.literal(true),
+    refinedPrompt: z.string().optional(),
+    sourceKind: z
+      .enum(["text", "first_frame", "first_last_frame", "subject_reference"])
+      .default("text"),
+    firstFrameFileId: z.number().int().optional(),
+    lastFrameFileId: z.number().int().optional(),
+    subjectReferences: z
+      .array(
+        z.object({
+          type: z.string(),
+          imageFileId: z.number().int(),
+        }),
+      )
+      .max(4)
+      .optional(),
+    promptOptimizer: z.boolean().default(true),
+    fastPretreatment: z.boolean().default(false),
+  })
+  .refine(
+    (data) => {
+      if (data.sourceKind === "first_frame" || data.sourceKind === "first_last_frame") {
+        return data.firstFrameFileId !== undefined;
+      }
+      return true;
+    },
+    {
+      message: "firstFrameFileId requerido cuando sourceKind es first_frame o first_last_frame",
+      path: ["firstFrameFileId"],
+    },
+  )
+  .refine(
+    (data) => {
+      if (data.sourceKind === "first_last_frame") {
+        return data.lastFrameFileId !== undefined;
+      }
+      return true;
+    },
+    {
+      message: "lastFrameFileId requerido cuando sourceKind es first_last_frame",
+      path: ["lastFrameFileId"],
+    },
+  );
+
+export const videoAgentCreateRequestSchema = z.object({
+  templateId: z.string().min(1),
+  mediaFileIds: z.array(z.number().int()).min(1),
+  textInputs: z.record(z.string()).optional(),
   confirmConsumption: z.literal(true),
-  refinedPrompt: z.string().optional(),
 });
