@@ -4,6 +4,8 @@ import { MINIMAX_ENDPOINTS } from "@/lib/minimax/endpoints";
 /**
  * Wrapper de generación de imágenes.
  * Llama /v1/image_generation.
+ *
+ * Soporta text-to-image y image-to-image (con subject_reference).
  */
 
 /**
@@ -14,6 +16,21 @@ import { MINIMAX_ENDPOINTS } from "@/lib/minimax/endpoints";
  */
 export const IMAGE_PROMPT_MAX_CHARS = 1500;
 
+/**
+ * Subject reference para image-to-image.
+ *
+ * Reglas del provider (v1):
+ *   - type solo soporta "character" (retrato).
+ *   - imageFile: URL pública o base64 data URL.
+ *   - Imagen: JPG/JPEG/PNG, max 10MB.
+ *   - Hasta 3 refs por request.
+ */
+export interface SubjectReference {
+  type: "character";
+  /** URL pública, file_id del provider, o data URL base64. */
+  imageFile: string;
+}
+
 export interface ImageGenerateParams {
   prompt: string;
   model?: string;
@@ -21,6 +38,10 @@ export interface ImageGenerateParams {
   n?: number;
   responseFormat?: "url" | "b64_json";
   usePromptOptimizer?: boolean;
+  width?: number;
+  height?: number;
+  seed?: number;
+  subjectReferences?: SubjectReference[];
 }
 
 export interface ImageOutputItem {
@@ -59,7 +80,7 @@ function extractOutputs(parsed: ImageProviderResponse): ImageOutputItem[] {
 }
 
 export async function generateImage(params: ImageGenerateParams): Promise<ImageGenerateResult> {
-  const body = {
+  const body: Record<string, unknown> = {
     model: params.model ?? "image-01",
     prompt: params.prompt,
     aspect_ratio: params.aspectRatio,
@@ -68,7 +89,23 @@ export async function generateImage(params: ImageGenerateParams): Promise<ImageG
     prompt_optimizer: params.usePromptOptimizer ?? true,
   };
 
-  const res = await minimaxRequest<ImageProviderResponse>({
+  if (params.width !== undefined && params.height !== undefined) {
+    body.width = params.width;
+    body.height = params.height;
+  }
+
+  if (params.seed !== undefined) {
+    body.seed = params.seed;
+  }
+
+  if (params.subjectReferences && params.subjectReferences.length > 0) {
+    body.subject_reference = params.subjectReferences.map((ref) => ({
+      type: ref.type,
+      image_file: ref.imageFile,
+    }));
+  }
+
+  const res = await minimaxRequest({
     endpoint: MINIMAX_ENDPOINTS.imageGeneration,
     method: "POST",
     body,

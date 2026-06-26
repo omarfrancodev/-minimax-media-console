@@ -33,11 +33,23 @@ export const promptRefineResponseSchema = z.object({
 export const imageGenerateRequestSchema = z.object({
   prompt: z.string().min(1).max(8000),
   model: z.string().min(1).default("image-01"),
-  aspectRatio: z.enum(["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"]).optional(),
+  aspectRatio: z.enum(["1:1", "16:9", "9:16", "4:3", "3:4", "21:9", "3:2", "2:3"]).optional(),
   n: z.number().int().min(1).max(4).default(1),
   responseFormat: z.enum(["url", "b64_json"]).default("url"),
   usePromptOptimizer: z.boolean().default(true),
   refinedPrompt: z.string().optional(),
+  width: z.number().int().min(512).max(2048).optional(),
+  height: z.number().int().min(512).max(2048).optional(),
+  seed: z.number().int().optional(),
+  subjectReferences: z
+    .array(
+      z.object({
+        type: z.literal("character"),
+        imageFile: z.string().min(1),
+      }),
+    )
+    .max(3)
+    .optional(),
 });
 
 export const speechGenerateRequestSchema = z.object({
