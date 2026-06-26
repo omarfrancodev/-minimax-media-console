@@ -24,15 +24,31 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
 };
 
-const NAV: ReadonlyArray<NavItem> = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/prompts", label: "Prompts", icon: Wand2 },
-  { href: "/image", label: "Imagen", icon: ImageIcon },
-  { href: "/speech", label: "Speech", icon: Mic },
-  { href: "/music", label: "Música", icon: Music },
-  { href: "/video", label: "Video", icon: Video },
-  { href: "/files", label: "Archivos", icon: FolderOpen },
-  { href: "/settings", label: "Settings", icon: Settings },
+const NAV_GROUPS: ReadonlyArray<{
+  label: string;
+  items: ReadonlyArray<NavItem>;
+}> = [
+  {
+    label: "General",
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/settings", label: "Settings", icon: Settings },
+    ],
+  },
+  {
+    label: "Crear",
+    items: [
+      { href: "/prompts", label: "Prompts", icon: Wand2 },
+      { href: "/image", label: "Imagen", icon: ImageIcon },
+      { href: "/speech", label: "Speech", icon: Mic },
+      { href: "/music", label: "Música", icon: Music },
+      { href: "/video", label: "Video", icon: Video },
+    ],
+  },
+  {
+    label: "Biblioteca",
+    items: [{ href: "/files", label: "Archivos", icon: FolderOpen }],
+  },
 ];
 
 export function AppSidebar() {
@@ -56,34 +72,44 @@ export function AppSidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="Navegación principal">
-        {NAV.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                isActive
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-              )}
-            >
-              <Icon
-                className={cn(
-                  "h-4 w-4 transition-colors",
-                  isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
-                )}
-              />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
+      <nav className="flex-1 space-y-3 overflow-y-auto p-3" aria-label="Navegación principal">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} className="space-y-0.5">
+            <p className="px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              {group.label}
+            </p>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                    isActive
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 transition-colors",
+                      isActive
+                        ? "text-foreground"
+                        : "text-muted-foreground group-hover:text-foreground",
+                    )}
+                  />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="border-t border-border p-3 space-y-2">
@@ -115,13 +141,21 @@ export function AppSidebar() {
 
 export function MobileNav() {
   const pathname = usePathname();
+  // Mobile usa los 5 items principales del grupo "Crear"
+  const mobileItems = [
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/image", label: "Imagen", icon: ImageIcon },
+    { href: "/speech", label: "Speech", icon: Mic },
+    { href: "/video", label: "Video", icon: Video },
+    { href: "/files", label: "Archivos", icon: FolderOpen },
+  ];
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur md:hidden"
       aria-label="Navegación inferior"
     >
       <ul className="flex items-stretch justify-around px-1 py-1">
-        {NAV.slice(0, 5).map((item) => {
+        {mobileItems.map((item) => {
           const Icon = item.icon;
           const isActive =
             pathname === item.href ||

@@ -4,7 +4,9 @@ import { SWRProvider } from "@/components/providers/swr-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppSidebar, MobileNav } from "@/components/layout/app-sidebar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { CommandPalettePlaceholder } from "@/components/layout/command-palette-placeholder";
 import { QuotaFooter } from "@/components/plan/quota-footer";
+import { StoreHydration } from "@/stores/hydration";
 import { Bell, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +45,7 @@ export default function RootLayout({
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
+                        <CommandPalettePlaceholder />
                         <Button variant="ghost" size="icon" aria-label="Notificaciones">
                           <Bell className="h-4 w-4" />
                         </Button>
@@ -51,9 +54,11 @@ export default function RootLayout({
                     </header>
 
                     <main className="flex-1 pb-20 md:pb-6">
-                      <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 md:py-8">
-                        {children}
-                      </div>
+                      <StoreHydration>
+                        <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 md:py-8">
+                          {children}
+                        </div>
+                      </StoreHydration>
                     </main>
                   </div>
                   <MobileNav />
