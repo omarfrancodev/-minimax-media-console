@@ -33,4 +33,8 @@ export const MINIMAX_ENDPOINTS = {
   filesList: "/v1/files/list",
   filesRetrieve: "/v1/files/retrieve",
   filesDelete: "/v1/files/delete",
+
+  // Voice management
+  voiceClone: "/v1/voice_clone",
+  voiceDesign: "/v1/voice_design",
 } as const;
