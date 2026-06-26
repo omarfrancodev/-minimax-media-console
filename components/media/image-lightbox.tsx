@@ -57,8 +57,11 @@ export function ImageLightbox({
   // Reset on open
   React.useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIndex(Math.min(Math.max(initialIndex, 0), Math.max(items.length - 1, 0)));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setZoom(1);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPan({ x: 0, y: 0 });
       // Save currently focused element to restore later
       triggerRef.current = document.activeElement as HTMLElement;

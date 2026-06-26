@@ -23,7 +23,10 @@ export function PlanSelector() {
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    if (data?.plan.plan) setValue(data.plan.plan);
+    if (data?.plan.plan) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setValue(data.plan.plan);
+    }
   }, [data?.plan.plan]);
 
   async function handleChange(next: string) {
