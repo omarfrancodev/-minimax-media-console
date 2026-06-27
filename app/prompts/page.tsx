@@ -23,6 +23,7 @@ import {
   Sliders,
 } from "lucide-react";
 import { MINIMAX_MODELS } from "@/lib/minimax/models";
+import { CapabilityBanner } from "@/components/capability/capability-banner";
 
 type Modality = "image" | "video" | "speech" | "music";
 
@@ -130,6 +131,8 @@ export default function PromptsPage() {
       </header>
 
       <Separator />
+
+      <CapabilityBanner featureId="text" planBlockedMessage="Los modelos de texto están siempre habilitados." />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>

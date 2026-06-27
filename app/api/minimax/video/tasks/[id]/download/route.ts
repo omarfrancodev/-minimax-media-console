@@ -65,6 +65,20 @@ export async function POST(_req: Request, ctx: Params) {
     },
   });
 
+  // Registrar el output en LocalFile para que aparezca en /files/manage.
+  if (downloaded.relativePath) {
+    const { recordLocalOutput } = await import("@/lib/storage/record-output");
+    await recordLocalOutput({
+      purpose: "video",
+      localPath: downloaded.relativePath,
+      originalName: downloaded.relativePath.split("/").pop() ?? null,
+      mimeType: "video/mp4",
+      sizeBytes: downloaded.sizeBytes,
+      source: "minimax-output",
+      externalFileId: status.fileId,
+    });
+  }
+
   return NextResponse.json({
     ok: true,
     taskId: id,

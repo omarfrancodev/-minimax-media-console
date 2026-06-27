@@ -33,12 +33,40 @@ model Generation {
   errorMessage      String?
   rawRequestJson    String?
   rawResponseJson   String?
+  sourceKind        String?
+  subjectFileIds    String?
+  asyncTaskId       String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   completedAt       DateTime?
 
   @@index([modality, status])
   @@index([createdAt])
+}
+
+model UserPlan {
+  id         String   @id @default(cuid())
+  plan       String
+  source     String
+  notes      String?
+  detectedAt DateTime @default(now())
+
+  @@index([detectedAt])
+}
+
+model ClonedVoice {
+  id               String   @id @default(cuid())
+  voiceId          String   @unique
+  kind             String
+  model            String
+  status           String
+  sourceFileId     Int?
+  previewFileId    Int?
+  previewLocalPath String?
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+
+  @@index([status, expiresAt])
 }
 
 model UsageSnapshot {
