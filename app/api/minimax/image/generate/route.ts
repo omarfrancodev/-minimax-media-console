@@ -206,6 +206,18 @@ export async function POST(req: Request) {
     }
   }
 
+  // Registrar el output en LocalFile para que aparezca en /files/manage.
+  if (storedPath) {
+    const { recordLocalOutput } = await import("@/lib/storage/record-output");
+    await recordLocalOutput({
+      purpose: "image",
+      localPath: storedPath,
+      mimeType: storedPath.endsWith(".png") ? "image/png" : null,
+      sizeBytes: storedSize,
+      source: "minimax-output",
+    });
+  }
+
   await updateGeneration({
     id: generation.id,
     status: "completed",

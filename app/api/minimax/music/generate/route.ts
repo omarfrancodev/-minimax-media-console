@@ -129,6 +129,19 @@ export async function POST(req: Request) {
     }
   }
 
+  // Registrar el output en LocalFile para que aparezca en /files/manage.
+  if (storedPath) {
+    const { recordLocalOutput } = await import("@/lib/storage/record-output");
+    await recordLocalOutput({
+      purpose: "music",
+      localPath: storedPath,
+      originalName: storedPath.split("/").pop() ?? null,
+      mimeType: "audio/mpeg",
+      sizeBytes: storedSize,
+      source: "minimax-output",
+    });
+  }
+
   await updateGeneration({
     id: generation.id,
     status: "completed",
