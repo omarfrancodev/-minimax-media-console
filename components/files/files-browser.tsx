@@ -1,11 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { Grid3x3, List, Search } from "lucide-react";
+import {
+  Grid3x3,
+  List,
+  Search,
+  X,
+  Download,
+  Trash2,
+  Maximize2,
+  Info,
+  Copy,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useFiles } from "@/hooks/use-files";
 import {
   useFilesViewStore,
@@ -26,9 +37,11 @@ import type { LocalFileRow } from "@/lib/storage/query-files";
 
 interface FilesBrowserProps {
   onOpenItem?: (item: LocalFileRow) => void;
+  onOpenDetails?: (item: LocalFileRow) => void;
+  onDeleteItem?: (item: LocalFileRow) => void;
   /**
    * Si se pasa, el componente NO hace su propio fetch sino que usa estos items.
-   * Útil cuando el padre necesita el array completo para construir un lightbox
+   * Útil cuando el padre necesita el array completo para construir un visor
    * con navegación entre items.
    */
   externalItems?: LocalFileRow[];
@@ -42,11 +55,17 @@ const MODALITIES: ReadonlyArray<{ value: FilesModalityFilter; label: string }> =
   { value: "music", label: "Música" },
 ];
 
-/**
- * Browser híbrido (gallery/table) con tabs por modalidad y búsqueda textual.
- * El toggle de vista + filtros se persisten en localStorage.
- */
-export function FilesBrowser({ onOpenItem, externalItems }: Readonly<FilesBrowserProps>) {
+function buildContentUrl(path: string | null): string | null {
+  if (!path) return null;
+  return `/api/minimax/files/content?path=${encodeURIComponent(path)}`;
+}
+
+export function FilesBrowser({
+  onOpenItem,
+  onOpenDetails,
+  onDeleteItem,
+  externalItems,
+}: Readonly<FilesBrowserProps>) {
   const view = useFilesViewStore((s) => s.view);
   const modality = useFilesViewStore((s) => s.modality);
   const search = useFilesViewStore((s) => s.search);
@@ -71,13 +90,88 @@ export function FilesBrowser({ onOpenItem, externalItems }: Readonly<FilesBrowse
   const isLoading = externalItems ? false : fetched.isLoading;
   const total = externalItems ? externalItems.length : fetched.total;
 
+  // Selección múltiple
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+
+  // Reset selección cuando cambian los items (ej. tras filtro)
+  const prevFilterKey = React.useRef(`${modality}::${debouncedSearch}`);
+  React.useEffect(() => {
+    const next = `${modality}::${debouncedSearch}`;
+    if (next !== prevFilterKey.current) {
+      prevFilterKey.current = next;
+       
+      setSelected(new Set());
+    }
+  }, [modality, debouncedSearch]);
+
+  function toggleSelect(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    if (selected.size === items.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(items.map((i) => i.id)));
+    }
+  }
+
+  function clearSelection() {
+    setSelected(new Set());
+  }
+
+  const selectedItems = React.useMemo(
+    () => items.filter((i) => selected.has(i.id)),
+    [items, selected],
+  );
+
+  function downloadOne(item: LocalFileRow) {
+    const url = buildContentUrl(item.outputPath);
+    if (!url) return;
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = item.outputPath?.split("/").pop() ?? `${item.id}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function downloadSelected() {
+    for (const it of selectedItems) downloadOne(it);
+  }
+
+  function copySelectedUrls() {
+    const urls = selectedItems
+      .map((i) => buildContentUrl(i.outputPath))
+      .filter((u): u is string => u !== null);
+    if (urls.length === 0) return;
+    navigator.clipboard.writeText(urls.join("\n"));
+  }
+
+  function deleteSelected() {
+    if (selectedItems.length === 0) return;
+    if (
+      !confirm(
+        `¿Eliminar ${selectedItems.length} archivo(s)? Esta acción no se puede deshacer.`,
+      )
+    ) {
+      return;
+    }
+    for (const it of selectedItems) {
+      onDeleteItem?.(it);
+    }
+    clearSelection();
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <Tabs
-          value={modality}
-          onValueChange={(v) => setModality(v as FilesModalityFilter)}
-        >
+        <Tabs value={modality} onValueChange={(v) => setModality(v as FilesModalityFilter)}>
           <TabsList>
             {MODALITIES.map((m) => (
               <TabsTrigger key={m.value} value={m.value}>
@@ -123,20 +217,95 @@ export function FilesBrowser({ onOpenItem, externalItems }: Readonly<FilesBrowse
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>
-          {total} {total === 1 ? "archivo" : "archivos"}
-          {debouncedSearch && ` · búsqueda: "${debouncedSearch}"`}
-        </span>
-        {(view === "gallery" ? items.length === 0 : items.length === 0) && !isLoading && (
-          <Badge variant="muted">Vacío</Badge>
+      {/* Bulk actions toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/20 p-2">
+        <div className="flex items-center gap-2">
+          <Checkbox
+            checked={items.length > 0 && selected.size === items.length}
+            onCheckedChange={toggleSelectAll}
+            aria-label="Seleccionar todo"
+            disabled={items.length === 0}
+            className="ml-1"
+          />
+          <span className="text-xs text-muted-foreground">
+            {selected.size > 0
+              ? `${selected.size} seleccionado${selected.size === 1 ? "" : "s"}`
+              : `${total} ${total === 1 ? "archivo" : "archivos"}`}
+          </span>
+          {selected.size > 0 && (
+            <Button variant="ghost" size="sm" onClick={clearSelection} className="h-7 px-2 text-xs">
+              <X className="h-3 w-3" />
+              Limpiar
+            </Button>
+          )}
+        </div>
+        {selected.size > 0 && (
+          <div className="flex items-center gap-1">
+            {selected.size === 1 && onOpenItem && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenItem(selectedItems[0])}
+                className="h-7 text-xs"
+              >
+                <Maximize2 className="h-3 w-3" />
+                Visor
+              </Button>
+            )}
+            {selected.size === 1 && onOpenDetails && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenDetails(selectedItems[0])}
+                className="h-7 text-xs"
+              >
+                <Info className="h-3 w-3" />
+                Detalles
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={downloadSelected} className="h-7 text-xs">
+              <Download className="h-3 w-3" />
+              Descargar ({selected.size})
+            </Button>
+            <Button variant="outline" size="sm" onClick={copySelectedUrls} className="h-7 text-xs">
+              <Copy className="h-3 w-3" />
+              Copiar URLs
+            </Button>
+            {onDeleteItem && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={deleteSelected}
+                className="h-7 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+              >
+                <Trash2 className="h-3 w-3" />
+                Eliminar ({selected.size})
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
       {view === "gallery" ? (
-        <GalleryView items={items} isLoading={isLoading} onOpen={onOpenItem} />
+        <GalleryView
+          items={items}
+          isLoading={isLoading}
+          selected={selected}
+          onToggleSelect={toggleSelect}
+          onOpen={onOpenItem}
+          onOpenDetails={onOpenDetails}
+          onDelete={onDeleteItem}
+        />
       ) : (
-        <TableView items={items} isLoading={isLoading} onOpen={onOpenItem} />
+        <TableView
+          items={items}
+          isLoading={isLoading}
+          selected={selected}
+          onToggleSelect={toggleSelect}
+          onOpen={onOpenItem}
+          onOpenDetails={onOpenDetails}
+          onDelete={onDeleteItem}
+        />
       )}
     </div>
   );
@@ -156,11 +325,19 @@ function EmptyState({ message }: { message: string }) {
 function GalleryView({
   items,
   isLoading,
+  selected,
+  onToggleSelect,
   onOpen,
+  onOpenDetails,
+  onDelete,
 }: {
   items: LocalFileRow[];
   isLoading: boolean;
+  selected: Set<string>;
+  onToggleSelect: (id: string) => void;
   onOpen?: (item: LocalFileRow) => void;
+  onOpenDetails?: (item: LocalFileRow) => void;
+  onDelete?: (item: LocalFileRow) => void;
 }) {
   if (items.length === 0 && !isLoading) {
     return <EmptyState message="No hay archivos con los filtros actuales." />;
@@ -168,7 +345,15 @@ function GalleryView({
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item) => (
-        <FileCard key={item.id} item={item} onOpen={onOpen} />
+        <FileCard
+          key={item.id}
+          item={item}
+          onOpen={onOpen}
+          onOpenDetails={onOpenDetails}
+          onDelete={onDelete}
+          selected={selected.has(item.id)}
+          onToggleSelect={onToggleSelect}
+        />
       ))}
     </div>
   );
@@ -177,11 +362,19 @@ function GalleryView({
 function TableView({
   items,
   isLoading,
+  selected,
+  onToggleSelect,
   onOpen,
+  onOpenDetails,
+  onDelete,
 }: {
   items: LocalFileRow[];
   isLoading: boolean;
+  selected: Set<string>;
+  onToggleSelect: (id: string) => void;
   onOpen?: (item: LocalFileRow) => void;
+  onOpenDetails?: (item: LocalFileRow) => void;
+  onDelete?: (item: LocalFileRow) => void;
 }) {
   if (items.length === 0 && !isLoading) {
     return <EmptyState message="No hay archivos con los filtros actuales." />;
@@ -191,20 +384,40 @@ function TableView({
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-10">
+              <Checkbox
+                checked={items.length > 0 && selected.size === items.length}
+                onCheckedChange={() => {
+                  if (selected.size === items.length) {
+                    items.forEach((i) => onToggleSelect(i.id));
+                  } else {
+                    items.forEach((i) => onToggleSelect(i.id));
+                  }
+                }}
+                aria-label="Seleccionar todo"
+              />
+            </TableHead>
             <TableHead>Modalidad</TableHead>
             <TableHead>Modelo</TableHead>
             <TableHead>Prompt</TableHead>
             <TableHead className="text-right">Fecha</TableHead>
             <TableHead className="text-right">Costo</TableHead>
+            <TableHead className="w-32 text-right">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.map((g) => (
             <TableRow
               key={g.id}
-              className={onOpen ? "cursor-pointer" : undefined}
-              onClick={() => onOpen?.(g)}
+              className={selected.has(g.id) ? "bg-primary/5" : undefined}
             >
+              <TableCell>
+                <Checkbox
+                  checked={selected.has(g.id)}
+                  onCheckedChange={() => onToggleSelect(g.id)}
+                  aria-label="Seleccionar"
+                />
+              </TableCell>
               <TableCell>
                 <Badge variant="muted">{g.modality}</Badge>
               </TableCell>
@@ -222,6 +435,45 @@ function TableView({
               <TableCell className="text-right font-mono text-xs">
                 {formatCurrency(g.estimatedCostUsd)}
               </TableCell>
+              <TableCell className="text-right">
+                <div className="flex items-center justify-end gap-1">
+                  {onOpen && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onOpen(g)}
+                      aria-label="Visor"
+                      title="Visor"
+                      className="h-7 w-7"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                  {onOpenDetails && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onOpenDetails(g)}
+                      aria-label="Detalles"
+                      title="Detalles"
+                      className="h-7 w-7"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                  {onDelete && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onDelete(g)}
+                      aria-label="Eliminar"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -229,6 +481,3 @@ function TableView({
     </div>
   );
 }
-
-// Re-export `FilesView` para uso externo si se necesita.
-export type { FilesView };

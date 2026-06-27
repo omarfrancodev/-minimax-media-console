@@ -15,6 +15,8 @@ interface VoicePickerProps {
   disabled?: boolean;
   id?: string;
   label?: string;
+  /** Cambia este valor para forzar refresh del SWR. */
+  refreshKey?: number;
 }
 
 /**
@@ -31,8 +33,13 @@ export function VoicePicker({
   disabled,
   id,
   label = "Voz",
+  refreshKey = 0,
 }: Readonly<VoicePickerProps>) {
   const { system, cloned, refresh, error } = useVoices();
+  React.useEffect(() => {
+    if (refreshKey > 0) void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
