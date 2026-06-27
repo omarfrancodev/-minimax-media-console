@@ -1,40 +1,94 @@
-import { prisma } from "@/lib/db";
+"use client";
+
+import * as React from "react";
+import { FolderOpen } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { FolderOpen, FileAudio, FileImage, FileVideo, FileText } from "lucide-react";
-import { formatDate, formatCurrency } from "@/lib/utils";
+import { FilesBrowser } from "@/components/files/files-browser";
+import { FileDetailSheet } from "@/components/files/file-detail-sheet";
+import { MediaViewer, inferMediaKind, type MediaViewerItem } from "@/components/media/media-viewer";
+import { useFiles } from "@/hooks/use-files";
+import { useFilesViewStore } from "@/stores/use-files-view-store";
+import type { LocalFileRow } from "@/lib/storage/query-files";
 
-export const dynamic = "force-dynamic";
-
-function modalityIcon(modality: string) {
-  switch (modality) {
-    case "image":
-      return <FileImage className="h-3.5 w-3.5" />;
-    case "video":
-      return <FileVideo className="h-3.5 w-3.5" />;
-    case "speech":
-    case "music":
-      return <FileAudio className="h-3.5 w-3.5" />;
-    default:
-      return <FileText className="h-3.5 w-3.5" />;
-  }
+function buildContentUrl(path: string | null): string | null {
+  if (!path) return null;
+  return `/api/minimax/files/content?path=${encodeURIComponent(path)}`;
 }
 
-export default async function FilesPage() {
-  const items = await prisma.generation.findMany({
-    where: { outputPath: { not: null } },
-    orderBy: { createdAt: "desc" },
-    take: 50,
+function fileToViewerItem(item: LocalFileRow): MediaViewerItem | null {
+  const url = buildContentUrl(item.outputPath);
+  if (!url) return null;
+  return {
+    id: item.id,
+    src: url,
+    alt: item.title ?? item.inputSummary ?? item.prompt ?? "archivo",
+    kind: inferMediaKind(item.outputMimeType, item.modality),
+    downloadName: item.outputPath?.split("/").pop() ?? `${item.id}`,
+    meta: `${item.modality} · ${item.model}`,
+    mimeType: item.outputMimeType ?? undefined,
+  };
+}
+
+function fileToAllViewerItems(items: LocalFileRow[]): MediaViewerItem[] {
+  return items
+    .map(fileToViewerItem)
+    .filter((x): x is MediaViewerItem => x !== null);
+}
+
+export default function FilesPage() {
+  const view = useFilesViewStore((s) => s.view);
+  const modality = useFilesViewStore((s) => s.modality);
+  const search = useFilesViewStore((s) => s.search);
+
+  // Debounce search
+  const [debouncedSearch, setDebouncedSearch] = React.useState(search);
+  React.useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const { items } = useFiles({
+    modality: modality === "all" ? undefined : modality,
+    search: debouncedSearch || undefined,
+    take: 100,
   });
+
+  // Visor (image/audio/video fullscreen)
+  const [viewerOpen, setViewerOpen] = React.useState(false);
+  const [viewerItems, setViewerItems] = React.useState<MediaViewerItem[]>([]);
+  const [viewerIndex, setViewerIndex] = React.useState(0);
+
+  // Panel lateral de detalles
+  const [detailsItem, setDetailsItem] = React.useState<LocalFileRow | null>(null);
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
+
+  function handleOpenItem(clicked: LocalFileRow) {
+    const all = fileToAllViewerItems(items);
+    if (all.length === 0) return;
+    const idx = all.findIndex((l) => l.id === clicked.id);
+    setViewerItems(all);
+    setViewerIndex(idx >= 0 ? idx : 0);
+    setViewerOpen(true);
+  }
+
+  function handleOpenDetails(item: LocalFileRow) {
+    setDetailsItem(item);
+    setDetailsOpen(true);
+  }
+
+  function handleDelete(item: LocalFileRow) {
+    if (
+      !confirm(
+        `¿Eliminar "${item.title ?? item.outputPath ?? "archivo"}"?\n\nEsta acción no se puede deshacer.`,
+      )
+    ) {
+      return;
+    }
+    alert(
+      "Delete no implementado todavía. La fila de Generation se mantiene aunque el archivo se borre del storage.",
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -46,6 +100,7 @@ export default async function FilesPage() {
         <p className="text-sm text-muted-foreground">
           Outputs multimedia guardados en{" "}
           <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">./storage</code>.
+          Click en un archivo para abrir el visor integrado; click derecho para más acciones.
         </p>
       </header>
 
@@ -54,71 +109,42 @@ export default async function FilesPage() {
       <Card>
         <CardHeader>
           <CardTitle>Outputs recientes</CardTitle>
-          <CardDescription>Últimos 50 archivos generados</CardDescription>
+          <CardDescription>
+            Vista híbrida (galería/tabla) con visor integrado para image/audio/video y panel
+            de detalles con acciones (descargar, copiar URL, abrir).
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border py-12 text-center">
-              <div className="rounded-full bg-muted p-3">
-                <FolderOpen className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-sm font-medium">Sin archivos locales aún</p>
-                <p className="text-xs text-muted-foreground">
-                  Cuando generes tu primera imagen o audio, aparecerá aquí.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Modalidad</TableHead>
-                  <TableHead>Modelo</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Path</TableHead>
-                  <TableHead className="text-right">Fecha</TableHead>
-                  <TableHead className="text-right">Costo</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((g) => (
-                  <TableRow key={g.id}>
-                    <TableCell>
-                      <Badge variant="muted">
-                        <span className="mr-1">{modalityIcon(g.modality)}</span>
-                        {g.modality}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-mono text-xs">{g.model}</span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{g.outputMimeType ?? "—"}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="min-w-0">
-                        <p className="truncate font-mono text-xs">{g.outputPath}</p>
-                        {g.prompt && (
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {g.prompt}
-                          </p>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right text-xs text-muted-foreground">
-                      {formatDate(g.createdAt)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs">
-                      {formatCurrency(g.estimatedCostUsd)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <FilesBrowser
+            externalItems={items}
+            onOpenItem={handleOpenItem}
+            onOpenDetails={handleOpenDetails}
+            onDeleteItem={handleDelete}
+          />
         </CardContent>
       </Card>
+
+      <MediaViewer
+        open={viewerOpen}
+        onOpenChange={setViewerOpen}
+        items={viewerItems}
+        initialIndex={viewerIndex}
+        onIndexChange={setViewerIndex}
+      />
+
+      <FileDetailSheet
+        item={detailsItem}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+        onOpenInViewer={(it) => {
+          setDetailsOpen(false);
+          handleOpenItem(it);
+        }}
+        onDelete={(it) => {
+          setDetailsOpen(false);
+          handleDelete(it);
+        }}
+      />
     </div>
   );
 }

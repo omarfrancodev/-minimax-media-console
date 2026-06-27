@@ -4,17 +4,12 @@ import { z } from "zod";
  * Validación server-side de variables de entorno.
  * Este módulo es la única fuente de verdad para configuración.
  * La API key nunca debe llegar al cliente.
+ *
+ * IMPORTANTE: las capabilities (video, voice clone, voice design, image, etc.)
+ * NO se controlan desde env. El plan de subscripción (Plus/Max/Ultra) es la
+ * única fuente de verdad. Este schema solo valida credenciales y rutas
+ * operativas.
  */
-
-const boolLike = z.union([z.boolean(), z.string()]).transform((v) => {
-  if (typeof v === "boolean") return v;
-  const normalized = v.toLowerCase().trim();
-  if (normalized === "true" || normalized === "1") return true;
-  if (normalized === "false" || normalized === "0" || normalized === "") return false;
-  return normalized;
-});
-
-const featureMode = z.enum(["true", "false", "probe_required"]);
 
 const envSchema = z.object({
   MINIMAX_API_KEY: z.string().min(1, "MINIMAX_API_KEY es requerida"),
@@ -28,9 +23,6 @@ const envSchema = z.object({
   LOCAL_STORAGE_ROOT: z.string().default("./storage"),
   DEFAULT_TEXT_MODEL: z.string().default("MiniMax-M3"),
   DEFAULT_PROMPT_REFINER_MODEL: z.string().default("MiniMax-M3"),
-  ENABLE_VIDEO: featureMode.default("probe_required"),
-  ENABLE_VOICE_CLONE: boolLike.default(false),
-  ENABLE_VOICE_DESIGN: boolLike.default(false),
 });
 
 export type Env = z.infer<typeof envSchema>;

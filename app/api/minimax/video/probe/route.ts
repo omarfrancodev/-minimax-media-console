@@ -10,6 +10,7 @@ import { prisma } from "@/lib/db";
 import { recordCapabilityCheck } from "@/lib/usage/tracker";
 import { hasApiKey } from "@/lib/env";
 import { normalizeErrorKind } from "@/lib/minimax/error-normalize";
+import { PLAN_IDS, type PlanId } from "@/lib/minimax/plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,7 +61,14 @@ export async function POST(req: Request) {
     );
   }
 
-  const features = getDefaultCapabilities();
+  // Resolver plan activo para que `getDefaultCapabilities` aplique las reglas
+  // correctas (plan gana sobre env salvo kill switch).
+  const latestPlan = await prisma.userPlan.findFirst({ orderBy: { detectedAt: "desc" } });
+  const planId: PlanId =
+    latestPlan && (PLAN_IDS as readonly string[]).includes(latestPlan.plan)
+      ? (latestPlan.plan as PlanId)
+      : "unknown";
+  const features = getDefaultCapabilities(planId);
   const videoFeature = features.video;
   const lastProbe = await prisma.capabilityCheck.findFirst({
     where: { feature: "video" },

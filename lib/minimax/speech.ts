@@ -2,8 +2,10 @@ import { minimaxRequest } from "@/lib/minimax/client";
 import { MINIMAX_ENDPOINTS } from "@/lib/minimax/endpoints";
 
 /**
- * Wrapper TTS síncrono (t2a_v2).
- * La respuesta puede venir como hex string o base64 en JSON.
+ * Wrappers para TTS:
+ *   - Síncrono (t2a_v2): hasta 10.000 caracteres.
+ *   - Async (t2a_async): hasta 1M caracteres.
+ *   - Clone (voice_clone) y Design (voice_design): ver voices.ts.
  */
 
 export interface SpeechGenerateParams {
@@ -115,5 +117,124 @@ export async function generateSpeech(params: SpeechGenerateParams): Promise<Spee
     raw: res.raw,
     error: null,
     usage: data.usage ?? null,
+  };
+}
+
+/* -------------------------------------------------------------------------
+ * Async long-form TTS (t2a_async)
+ * ------------------------------------------------------------------------- */
+
+export interface AsyncSpeechParams {
+  text: string;
+  model: string;
+  voiceId: string;
+  format?: "mp3" | "wav" | "pcm" | "flac";
+  speed?: number;
+  volume?: number;
+  pitch?: number;
+  languageBoost?: string;
+  subtitleEnable?: boolean;
+  subtitleType?: "sentence" | "word" | "word_streaming";
+}
+
+export interface AsyncSpeechResult {
+  ok: boolean;
+  taskId?: string;
+  fileId?: number;
+  error?: { kind: string; message: string; code: string | number | null };
+}
+
+interface AsyncSpeechResponse {
+  task_id?: string;
+  file_id?: number;
+  base_resp?: { status_code?: number; status_msg?: string };
+}
+
+export async function createSpeechAsyncTask(
+  params: AsyncSpeechParams,
+): Promise<AsyncSpeechResult> {
+  const body = {
+    model: params.model,
+    text: params.text,
+    voice_setting: {
+      voice_id: params.voiceId,
+      speed: params.speed ?? 1,
+      vol: params.volume ?? 1,
+      pitch: params.pitch ?? 0,
+    },
+    audio_setting: {
+      format: params.format ?? "mp3",
+      sample_rate: 32000,
+    },
+    stream: false,
+    output_format: "url", // t2a_async devuelve URL con expiración 24h
+  };
+  if (params.languageBoost) {
+    Object.assign(body, { language_boost: params.languageBoost });
+  }
+  if (params.subtitleEnable !== undefined) {
+    Object.assign(body, {
+      subtitle_enable: params.subtitleEnable,
+      subtitle_type: params.subtitleType ?? "sentence",
+    });
+  }
+
+  const res = await minimaxRequest<AsyncSpeechResponse>({
+    endpoint: MINIMAX_ENDPOINTS.t2aAsync,
+    method: "POST",
+    body,
+  });
+
+  if (!res.ok) {
+    return {
+      ok: false,
+      error: res.error
+        ? { kind: res.error.kind, message: res.error.message, code: res.error.code }
+        : { kind: "unknown", message: "Error desconocido", code: null },
+    };
+  }
+
+  const data = (res.data ?? {}) as AsyncSpeechResponse;
+  const taskId = data.task_id ?? res.taskId;
+  return {
+    ok: true,
+    taskId,
+    fileId: data.file_id,
+  };
+}
+
+export interface AsyncSpeechStatusResult {
+  ok: boolean;
+  status?: string;
+  fileId?: number;
+  error?: { kind: string; message: string; code: string | number | null };
+}
+
+interface AsyncSpeechStatusResponse {
+  status?: string;
+  file_id?: number;
+  base_resp?: { status_code?: number; status_msg?: string };
+}
+
+export async function getSpeechAsyncTaskStatus(
+  taskId: string,
+): Promise<AsyncSpeechStatusResult> {
+  const res = await minimaxRequest<AsyncSpeechStatusResponse>({
+    endpoint: MINIMAX_ENDPOINTS.t2aAsyncTask(taskId),
+    method: "GET",
+  });
+  if (!res.ok) {
+    return {
+      ok: false,
+      error: res.error
+        ? { kind: res.error.kind, message: res.error.message, code: res.error.code }
+        : { kind: "unknown", message: "Error desconocido", code: null },
+    };
+  }
+  const data = (res.data ?? {}) as AsyncSpeechStatusResponse;
+  return {
+    ok: true,
+    status: data.status,
+    fileId: data.file_id,
   };
 }

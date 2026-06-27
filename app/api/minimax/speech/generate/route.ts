@@ -95,6 +95,17 @@ export async function POST(req: Request) {
     filenameHint: parsed.data.voiceId,
   });
 
+  // Registrar el output en LocalFile para que aparezca en /files/manage.
+  const { recordLocalOutput } = await import("@/lib/storage/record-output");
+  await recordLocalOutput({
+    purpose: "audio",
+    localPath: written.relativePath,
+    originalName: written.relativePath.split("/").pop() ?? null,
+    mimeType: mimeFor(parsed.data.format),
+    sizeBytes: written.sizeBytes,
+    source: "minimax-output",
+  });
+
   const usageRecord: Record<string, unknown> = { characters: result.characters };
   if (result.usage) {
     Object.assign(usageRecord, result.usage);
