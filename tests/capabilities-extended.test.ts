@@ -1,4 +1,20 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("@/lib/env", () => ({
+  getEnv: () => ({
+    MINIMAX_API_KEY: "test-key",
+    MINIMAX_API_HOST: "https://api.minimax.io",
+    MINIMAX_TOKEN_PLAN_REMAINS_URL: "https://www.minimax.io/v1/token_plan/remains",
+    MINIMAX_KEY_TYPE: "subscription" as const,
+    DATABASE_URL: "file:./dev.db",
+    LOCAL_STORAGE_ROOT: "./storage",
+    DEFAULT_TEXT_MODEL: "MiniMax-M3",
+    DEFAULT_PROMPT_REFINER_MODEL: "MiniMax-M3",
+  }),
+  hasApiKey: () => true,
+  maskApiKey: () => "sk-…-xyz",
+}));
+
 import {
   canExecuteFeatureWithContext,
   type FeatureConfig,
@@ -101,5 +117,84 @@ describe("canExecuteFeatureWithContext (plan + quota)", () => {
     });
     expect(r.ok).toBe(false);
     expect(r.reason).toBe("plan_blocked");
+  });
+});
+
+import { resolveFeatureMode, getDefaultCapabilities } from "@/lib/minimax/capabilities";
+
+describe("resolveFeatureMode (plan only)", () => {
+  it("plan que no permite la feature → disabled con reason=plan_blocked", () => {
+    const r = resolveFeatureMode("videoImageToVideo", "plus");
+    expect(r).toEqual({ mode: "false", reason: "plan_blocked" });
+  });
+
+  it("plan Plus permite voiceClone → true", () => {
+    const r = resolveFeatureMode("voiceClone", "plus");
+    expect(r).toEqual({ mode: "true", reason: "available" });
+  });
+
+  it("video en plan que lo soporta → probe_required", () => {
+    expect(resolveFeatureMode("video", "max")).toEqual({
+      mode: "probe_required",
+      reason: "probe_required",
+    });
+    expect(resolveFeatureMode("video", "ultra")).toEqual({
+      mode: "probe_required",
+      reason: "probe_required",
+    });
+  });
+
+  it("video en plan Plus (no soporta) → plan_blocked", () => {
+    expect(resolveFeatureMode("video", "plus")).toEqual({
+      mode: "false",
+      reason: "plan_blocked",
+    });
+  });
+
+  it("no hay override por env: el plan siempre gana", () => {
+    // Mismo resultado independientemente de lo que diga cualquier env.
+    expect(resolveFeatureMode("voiceClone", "plus")).toEqual({
+      mode: "true",
+      reason: "available",
+    });
+    expect(resolveFeatureMode("videoAgent", "plus")).toEqual({
+      mode: "false",
+      reason: "plan_blocked",
+    });
+    expect(resolveFeatureMode("videoAgent", "ultra")).toEqual({
+      mode: "true",
+      reason: "available",
+    });
+  });
+});
+
+describe("getDefaultCapabilities(plan)", () => {
+  it("plan=plus: video disabled, voiceClone enabled, voiceDesign enabled", () => {
+    const caps = getDefaultCapabilities("plus");
+    expect(caps.video.enabled).toBe("false");
+    expect(caps.video.reason).toBe("plan_blocked");
+    expect(caps.voiceClone.enabled).toBe("true");
+    expect(caps.voiceDesign.enabled).toBe("true");
+    expect(caps.image.enabled).toBe("true");
+  });
+
+  it("plan=max: video probe_required, voiceClone enabled", () => {
+    const caps = getDefaultCapabilities("max");
+    expect(caps.video.enabled).toBe("probe_required");
+    expect(caps.video.reason).toBe("probe_required");
+    expect(caps.voiceClone.enabled).toBe("true");
+  });
+
+  it("plan=ultra: video probe_required", () => {
+    const caps = getDefaultCapabilities("ultra");
+    expect(caps.video.enabled).toBe("probe_required");
+  });
+
+  it("plan=unknown: todo disabled", () => {
+    const caps = getDefaultCapabilities("unknown");
+    expect(caps.video.enabled).toBe("false");
+    expect(caps.voiceClone.enabled).toBe("false");
+    expect(caps.voiceDesign.enabled).toBe("false");
+    expect(caps.image.enabled).toBe("true"); // image sigue habilitado incluso sin plan
   });
 });

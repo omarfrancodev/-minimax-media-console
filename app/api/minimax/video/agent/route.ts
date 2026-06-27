@@ -83,7 +83,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const features = getDefaultCapabilities();
+  const features = getDefaultCapabilities(planId);
   const lastProbe = await prisma.capabilityCheck.findFirst({
     where: { feature: "video" },
     orderBy: { checkedAt: "desc" },

@@ -34,7 +34,6 @@ function flagTone(mode: string): "success" | "warning" | "muted" {
 export default async function SettingsPage() {
   const keyConfigured = hasApiKey();
   const masked = maskApiKey();
-  const features = getDefaultCapabilities();
   const storage = storageRoot();
 
   const latestPlan = await prisma.userPlan.findFirst({
@@ -44,6 +43,9 @@ export default async function SettingsPage() {
     latestPlan && (PLAN_IDS as readonly string[]).includes(latestPlan.plan)
       ? (latestPlan.plan as PlanId)
       : "unknown";
+  // Importante: pasar `planId` para que las capabilities reflejen el plan
+  // (ej. video deshabilitado en Plus, voice clone habilitado en Plus/Max/Ultra).
+  const features = getDefaultCapabilities(planId);
   const plan = getPlanCapabilities(planId);
   const videoQuota = await getVideoQuotaUsage(planId);
 
@@ -182,22 +184,62 @@ export default async function SettingsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Flag className="h-4 w-4 text-muted-foreground" />
-              Feature flags
+              Features sensibles al plan
             </CardTitle>
-            <CardDescription>Estado declarado</CardDescription>
+            <CardDescription>
+              Solo las capabilities que pueden cambiar según tu plan ({plan.label}) o
+              variables de entorno. El resto (text, image, speech, music) están siempre
+              habilitadas en cualquier plan.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2">
-              {Object.entries(features).map(([k, v]) => (
-                <li
-                  key={k}
-                  className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
-                >
-                  <span className="font-mono text-xs">{k}</span>
-                  <Badge variant={flagTone(v.enabled)}>{v.enabled}</Badge>
-                </li>
-              ))}
-            </ul>
+            {(() => {
+              // Solo mostrar las 3 features que pueden cambiar.
+              const sensitive = (["video", "voiceClone", "voiceDesign"] as const)
+                .map((k) => ({ key: k, cfg: features[k] }))
+                .filter((x) => x.cfg !== undefined);
+              if (sensitive.length === 0) {
+                return (
+                  <p className="text-sm text-muted-foreground">
+                    No hay features sensibles en esta configuración.
+                  </p>
+                );
+              }
+              return (
+                <ul className="space-y-2">
+                  {sensitive.map(({ key, cfg }) => {
+                    const reason = cfg.reason;
+                    const tone = flagTone(cfg.enabled);
+                    return (
+                      <li
+                        key={key}
+                        className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="font-mono text-xs">{key}</span>
+                          {reason === "plan_blocked" && (
+                            <Badge variant="muted" className="text-[10px]">
+                              plan_blocked
+                            </Badge>
+                          )}
+                          {reason === "probe_required" && (
+                            <Badge variant="info" className="text-[10px]">
+                              probe_required
+                            </Badge>
+                          )}
+                          {reason === "available" && (
+                            <Badge variant="success" className="text-[10px]">
+                              available
+                            </Badge>
+                          )}
+                        </div>
+                        <Badge variant={tone}>{cfg.enabled}</Badge>
+                      </li>
+                    );
+                  })}
+                </ul>
+              );
+            })()}
           </CardContent>
         </Card>
 
@@ -207,13 +249,15 @@ export default async function SettingsPage() {
               <Sparkles className="h-4 w-4 text-muted-foreground" />
               Capacidades operativas
             </CardTitle>
-            <CardDescription>Lo que se ejecutará según tu plan</CardDescription>
+            <CardDescription>
+              Resumen funcional según plan: {plan.label}.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {plan.imageToImage ? (
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                <span>Generación de imágenes: habilitada.</span>
+                <span>Generación de imágenes (t2i + i2i): habilitada.</span>
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -225,11 +269,11 @@ export default async function SettingsPage() {
             )}
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-              <span>TTS: habilitada.</span>
+              <span>TTS (síncrono + async): habilitada.</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-              <span>Música: habilitada.</span>
+              <span>Música (t2m + cover + lyrics): habilitada.</span>
             </div>
             <div className="flex items-center gap-2">
               {plan.dailyVideoQuota > 0 ? (
@@ -251,8 +295,17 @@ export default async function SettingsPage() {
                 <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
               )}
               <span>
-                Voice clone:{" "}
-                {plan.voiceClone ? "habilitada." : "deshabilitada en tu plan."}
+                Voice clone: {plan.voiceClone ? "habilitada." : "deshabilitada en tu plan."}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {plan.voiceDesign ? (
+                <CheckCircle2 className="h-3.5 w-3.5 text-success" />
+              ) : (
+                <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
+              )}
+              <span>
+                Voice design: {plan.voiceDesign ? "habilitada." : "deshabilitada en tu plan."}
               </span>
             </div>
           </CardContent>

@@ -20,21 +20,19 @@ export const dynamic = "force-dynamic";
  *   - quota usage local
  */
 export async function GET() {
-  const features = getDefaultCapabilities();
+  const latestPlan = await prisma.userPlan.findFirst({
+    orderBy: { detectedAt: "desc" },
+  });
+  const planId: PlanId =
+    latestPlan && (PLAN_IDS as readonly string[]).includes(latestPlan.plan)
+      ? (latestPlan.plan as PlanId)
+      : "unknown";
+  const features = getDefaultCapabilities(planId);
 
   const probes = await prisma.capabilityCheck.findMany({
     orderBy: { checkedAt: "desc" },
     take: 50,
   });
-
-  const latestPlan = await prisma.userPlan.findFirst({
-    orderBy: { detectedAt: "desc" },
-  });
-
-  const planId: PlanId =
-    latestPlan && (PLAN_IDS as readonly string[]).includes(latestPlan.plan)
-      ? (latestPlan.plan as PlanId)
-      : "unknown";
 
   const plan = getPlanCapabilities(planId);
   const videoQuota = await getVideoQuotaUsage(planId);

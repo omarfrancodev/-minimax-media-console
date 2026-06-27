@@ -102,8 +102,9 @@ export async function POST(req: Request) {
     );
   }
 
-  // Capability check (flag + probe)
-  const features = getDefaultCapabilities();
+  // Capability check (flag + probe) — pasamos el planId real para que
+  // `getDefaultCapabilities` aplique las reglas de plan + env correctamente.
+  const features = getDefaultCapabilities(planId);
   const lastProbe = await prisma.capabilityCheck.findFirst({
     where: { feature: "video" },
     orderBy: { checkedAt: "desc" },
